@@ -82,8 +82,7 @@ meps18 |>
   summarise(n = n(),
             mean_age = mean(AGE, na.rm = TRUE),
             min_age = min(AGE, na.rm = TRUE),
-            max_age = max(AGE, na.rm = TRUE),
-            zero_weight = sum(PERWT18F == 0, na.rm = TRUE))
+            max_age = max(AGE, na.rm = TRUE))
 
 
 # ------------------------------------------------------------------------------

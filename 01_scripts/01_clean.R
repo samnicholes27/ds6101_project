@@ -22,6 +22,9 @@ meps <- meps %>%
          NROWS = n()) %>%                # count of rows per person
   ungroup()
 
+
+table(meps$DELAYCOST)
+
 # Subset those who were younger than 18 in first observed year
 meps18 <- meps %>%
   dplyr::filter(PANELYR >= 2020,         # restrict to participants who started no earlier than 2020
@@ -58,6 +61,29 @@ outcome_labels <- c(
   DELAYRXCST = "Delayed getting prescription medicine due to cost, past 12 months"
 )
 
+
+
+meps18 %>%
+  filter(RELYR == 2) %>%
+  summarise(delaycst = sum(DELAYCOST == 2),
+            ybarcare = sum(YBARCARE == 2),
+            ybardental = sum(YBARDENTAL == 2),
+            ybarmeds = sum(YBARMEDS == 2),
+            delaydtcst = sum(DELAYDTCST == 2),
+            delayrxcst = sum(DELAYRXCST == 2))
+
+
+table(meps18$YBARCARE, useNA = "ifany")
+
+# Who are the NIUs?
+meps18 |>
+  mutate(niu = YBARCARE == 0) |>
+  group_by(niu) |>
+  summarise(n = n(),
+            mean_age = mean(AGE, na.rm = TRUE),
+            min_age = min(AGE, na.rm = TRUE),
+            max_age = max(AGE, na.rm = TRUE),
+            zero_weight = sum(PERWT18F == 0, na.rm = TRUE))
 
 
 # ------------------------------------------------------------------------------

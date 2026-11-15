@@ -27,7 +27,15 @@ meps <- meps %>%
 
 # Subset those who were younger than 18 in first observed year
 meps18 <- meps %>%
-                AGEFIRST < 18)           # restrict to first recorded age < 18
+  dplyr::filter(AGEFIRST < 18)           # restrict to first recorded age < 18
+
+
+# Complete panels only checks
+table(meps$PANEL, meps$YEAR)             # each panel: exactly two consecutive years
+table(meps18$PANEL, meps18$YEAR)
+
+
+table(meps18$PANEL, meps18$NROWS)   # 2 = observed both years, 1 = one year only
 
 
 # DESCRIBE DATA ----------------------------------------------------------------

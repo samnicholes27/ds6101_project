@@ -5,6 +5,9 @@
 
 length(unique(meps18$MEPSID)) # total unique participants
 
+table(meps18$NROWS)                  # expect 1: 2,109 and 2: 5,792 (as person-rows: 2,109 and 11,584)
+meps18 %>% distinct(MEPSID, NROWS) %>% count(NROWS)   # persons, not rows
+
 
 meps18_duplicates <- meps18 %>%
   group_by(MEPSID) %>%

@@ -2,8 +2,8 @@
 
 
 # LIBRARIES --------------------------------------------------------------------
-library(tidyverse)
-library(haven)
+pak::pak(c("tidyverse",
+           "haven"))
 
 
 
@@ -13,19 +13,20 @@ meps <- readr::read_csv("00_data/raw/meps_00009.csv")
 
 
 # TIDY DATA --------------------------------------------------------------------
-# Create 2 variables to determine recorded age during observation
+
+
 meps <- meps %>%
-  arrange(MEPSID, YEAR) %>%
-  group_by(MEPSID) %>%
-  mutate(AGEFIRST = first(AGELAST),      # age in first observed year
+  dplyr::filter(PANEL %in% 25:28) %>% # Filter out incomplete panels
+  dplyr::arrange(MEPSID, YEAR) %>% # Create 2 variables to determine recorded age during observation
+  dplyr::group_by(MEPSID) %>%
+  dplyr::mutate(AGEFIRST = first(AGELAST),      # age in first observed year
          AGEDOUT  = AGELAST >= 18,       # did participant turn 18 during observation?
          NROWS = n()) %>%                # count of rows per person
-  ungroup()
+  dplyr::ungroup()
 
 
 # Subset those who were younger than 18 in first observed year
 meps18 <- meps %>%
-  dplyr::filter(PANELYR >= 2020,         # restrict to participants who started no earlier than 2020
                 AGEFIRST < 18)           # restrict to first recorded age < 18
 
 
@@ -59,5 +60,7 @@ outcome_labels <- c(
   DELAYRXCST = "Delayed getting prescription medicine due to cost, past 12 months"
 )
 
+
+table(meps$PANEL, meps$PANELYR)
 
 

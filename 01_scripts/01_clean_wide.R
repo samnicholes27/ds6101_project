@@ -19,6 +19,7 @@ meps_wide <- read_csv("00_data/raw/meps_00013.csv", show_col_types = FALSE)
 #   4) Subset to participants younger than 18 at start of observation and check
 #   5) Create model variables
 
+
 # 1) SELECT PANELS -------------------------------------------------------------
 # Panels 25-28 each have complete follow-up periods
 # Panels 23-24 are incomplete panels
@@ -55,6 +56,10 @@ meps_person %>%
 
 
 # 4) SUBSET TO > 18 ------------------------------------------------------------
+# study participants should be younger than 18 at start of observation and can
+# turn 18 during observation without being censored.
+
+# Create 2 variables to determine recorded age during observation
 meps_person <- meps_person %>%
   mutate(
     AGEFIRST = coalesce(AGELAST_1, AGELAST_2),        # age in first observed year

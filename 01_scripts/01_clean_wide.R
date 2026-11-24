@@ -129,19 +129,21 @@ table(meps18$CHSPECND_1, meps18$CHSPECND_2, useNA = "ifany")
 
 
 # Insurance 
+
+insurance_vars <- c("COVERTYPE_1", "COVERTYPE_2")
+
 table(meps18$COVERTYPE_1, useNA = "ifany")
 table(meps18$COVERTYPE_2, useNA = "ifany")
 table(meps18$COVERTYPE_1, meps18$COVERTYPE_2, useNA = "ifany")
 
-# Code Values:
-# 1 = Private
-# 2 = Public
-# 4 = Uninsured
-
-# COVERTYPE_BOTH
-# 0 = Concordant = same type for both years
-# 1 = Discordant = switched type across years
-# 2 = Ever uninsured = uninsured in years 1, 2 or both
+meps18 <- meps18 %>%
+  mutate(
+    COVERTYPE_BOTH = case_when(
+      if_any(all_of(insurance_vars), ~ .x %in% 4)                            ~ 2L,  # ever uninsured
+      !is.na(COVERTYPE_1) & !is.na(COVERTYPE_2) & COVERTYPE_1 == COVERTYPE_2 ~ 0L,  # same type both years
+      !is.na(COVERTYPE_1) & !is.na(COVERTYPE_2) & COVERTYPE_1 != COVERTYPE_2 ~ 1L,  # switched, insured both years
+      TRUE ~ NA_integer_)
+  )
 
 
 # How are variables coded? -----------------------------------------------------

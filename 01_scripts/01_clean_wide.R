@@ -79,6 +79,57 @@ table(meps18$AGEDOUT, useNA = "ifany")   # FALSE 5708, TRUE 354, NA 1839
 names(meps18)
 
 
+# 5) Create model variables ----------------------------------------------------
+
+# Outcome
+# Composite of 6 variables
+# Coded: 1 = Yes; 0 = No
+outcome_vars <- c("DELAYCOST","YBARCARE","YBARDENTAL","YBARMEDS","DELAYDTCST","DELAYRXCST")
+
+meps18 <- meps18 %>%
+  mutate(
+    # Covariate
+    # Year 1: any item Yes -> 1; all six answered No -> 0; otherwise NA
+    FORGONE_YR1 = case_when(
+      if_any(all_of(paste0(outcome_vars, "_1")), ~ .x %in% 2) ~ 1L,
+      if_all(all_of(paste0(outcome_vars, "_1")), ~ .x %in% 1) ~ 0L,
+      TRUE ~ NA_integer_),
+    # Outcome
+    # Year 2: any item Yes -> 1; all six answered No -> 0; otherwise NA
+    FORGONE_YR2 = case_when(
+      if_any(all_of(paste0(outcome_vars, "_2")), ~ .x %in% 2) ~ 1L,
+      if_all(all_of(paste0(outcome_vars, "_2")), ~ .x %in% 1) ~ 0L,
+      TRUE ~ NA_integer_)
+  )
+
+# Check Outcome
+table(meps18$FORGONE_YR1, useNA = "ifany")
+# 0 = 7111; 1 = 366
+table(meps18$FORGONE_YR2, useNA = "ifany")
+# 0 = 5652; 1 = 302
+
+
+meps18 %>%
+  filter(obs_pattern == "both_years") %>%
+  count(FORGONE_YR1, FORGONE_YR2)
+
+
+# Chronic Condition
+table(meps18$CHSPECND_1, useNA = "ifany") # reported in year 1
+table(meps18$CHSPECND_2, useNA = "ifany") # reported in year 2
+
+condition_vars <- c("CHSPECND_1", "CHSPECND_2")
+
+meps18 <- meps18 %>%
+  mutate(
+    CHSPECND_ANY = case_when(
+      if_any(all_of(condition_vars), ~ .x %in% 2) ~ 1L,
+      if_any(all_of(condition_vars), ~ .x %in% 1) ~ 0L,
+      TRUE ~ NA_integer_)
+    )
+
+table(meps18$CHSPECND_ANY, useNA = "ifany")
+table(meps18$CHSPECND_1, meps18$CHSPECND_2, useNA = "ifany")
 
 # How are variables coded? -----------------------------------------------------
 vars <- c("DELAYCOST","YBARCARE","YBARDENTAL","YBARMEDS","DELAYDTCST","DELAYRXCST",

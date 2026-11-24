@@ -102,13 +102,9 @@ meps18 <- meps18 %>%
       TRUE ~ NA_integer_)
   )
 
-# Check Outcome
-table(meps18$FORGONE_YR1, useNA = "ifany")
-# 0 = 7111; 1 = 366
-table(meps18$FORGONE_YR2, useNA = "ifany")
-# 0 = 5652; 1 = 302
 
-
+table(meps18$FORGONE_YR1, useNA = "ifany") # 0 = 7111; 1 = 366
+table(meps18$FORGONE_YR2, useNA = "ifany") # 0 = 5652; 1 = 302
 meps18 %>%
   filter(obs_pattern == "both_years") %>%
   count(FORGONE_YR1, FORGONE_YR2)
@@ -130,6 +126,23 @@ meps18 <- meps18 %>%
 
 table(meps18$CHSPECND_ANY, useNA = "ifany")
 table(meps18$CHSPECND_1, meps18$CHSPECND_2, useNA = "ifany")
+
+
+# Insurance 
+table(meps18$COVERTYPE_1, useNA = "ifany")
+table(meps18$COVERTYPE_2, useNA = "ifany")
+table(meps18$COVERTYPE_1, meps18$COVERTYPE_2, useNA = "ifany")
+
+# Code Values:
+# 1 = Private
+# 2 = Public
+# 4 = Uninsured
+
+# COVERTYPE_BOTH
+# 0 = Concordant = same type for both years
+# 1 = Discordant = switched type across years
+# 2 = Ever uninsured = uninsured in years 1, 2 or both
+
 
 # How are variables coded? -----------------------------------------------------
 vars <- c("DELAYCOST","YBARCARE","YBARDENTAL","YBARMEDS","DELAYDTCST","DELAYRXCST",

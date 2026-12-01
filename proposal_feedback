@@ -27,8 +27,11 @@ If dental drives most of the 302, run medical care alone as a check.
 
 
 (5) Weights and the sample. Use the panel (two-year) weight with the strata and 
-PSU variables (survey::svyglm), or fit unweighted and say the results describe the sample. 
-Exclude the 200 newborns without a full year 1, and report the attrition you plan to compute.
+PSU variables (survey::svyglm), or fit unweighted and say the results describe the sample.
+
+
+Exclude the 200 newborns without a full year 1, # DONE
+and report the attrition you plan to compute.
 
 
 Your GitHub link goes to an invitations page; make sure the repository is shared with me.

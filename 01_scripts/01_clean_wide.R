@@ -3,6 +3,9 @@
 # PACKAGES #####################################################################
 library(tidyverse)
 library(haven)
+library(table1)
+library(tableone)
+library(survey)
 
 
 # IMPORT #######################################################################
@@ -15,9 +18,15 @@ meps_wide <- read_csv("00_data/raw/meps_00013.csv", show_col_types = FALSE)
 # TIDY #########################################################################
 #   1) Need to drop panels with incomplete follow-up periods
 #   2) Need to collapse down to each person having a single row
-#   3) Check collapsed data set
+#   3) Identify analytic subset: Younger than 18 at start of study, excludes newborns
+#   4) Create outcome variable
+
+
+
+
 #   4) Subset to participants younger than 18 at start of observation and check
 #   5) Create model variables
+#   6) Prepare survey design variables
 
 
 # 1) SELECT PANELS -------------------------------------------------------------
@@ -42,60 +51,50 @@ meps_person <- w %>% # Taking the first non-NA value per column per person merge
     !is.na(RELYR_1)                   ~ "yr1_only",   # lost after year 1
     TRUE                              ~ "yr2_only"))  # first appeared in year 2
 
-# 3) CHECKS -----------------------------------------------------------------------
+
 # Checks for complete panels with a single row per person
 stopifnot(nrow(meps_person) == n_distinct(w$MEPSID))      # one row per person
 count(meps_person, PANEL, obs_pattern) # Complete panels, 2 years of follow-up
 
-# If the extract has AGELAST_1/_2, the under-18 subset should again give
-# 5792 / 1839 / 270 (both_years / yr1_only / yr2_only):
-meps_person %>%
-  filter(coalesce(AGELAST_1, AGELAST_2) < 18) %>%
-  count(obs_pattern)
 
-
-
-# 4) SUBSET TO > 18 ------------------------------------------------------------
-# study participants should be younger than 18 at start of observation and can
-# turn 18 during observation without being censored.
-
-# Create 2 variables to determine recorded age during observation
-meps_person <- meps_person %>%
+# 3) IDENTIFY THE ANALYTIC SUBSET --------------------------------------------------
+# Builds a data set for survey design analysis
+# Analytic cohort is identified by column: in_cohort
+meps_all <- meps_person %>%
   mutate(
-    AGEFIRST = coalesce(AGELAST_1, AGELAST_2),        # age in first observed year
-    AGEDOUT  = AGELAST_2 >= 18,                       # turned 18 by year 2? (NA if no year-2 row)
-    NROWS    = (!is.na(RELYR_1)) + (!is.na(RELYR_2)), # number of observed years (1 or 2)
-    in_cohort = AGEFIRST < 18                         # flag, keeps every row
+    AGEFIRST  = coalesce(AGELAST_1, AGELAST_2),        # age in first observed year (clean age; AGE_1/AGE_2 contain codes like 996)
+    AGEDOUT   = AGELAST_2 >= 18,                       # turned 18 by year 2? (NA if no year 2)
+    NROWS     = (!is.na(RELYR_1)) + (!is.na(RELYR_2)), # number of observed years
+    has_yr1   = !is.na(RELYR_1),                       # Has a line for RELYR1
+    has_yr2   = !is.na(RELYR_2),                       # Has a line for RELYR2
+    in_cohort = !is.na(AGEFIRST) & AGEFIRST < 18 &     # Identifies participants to be used in analysis: Younger than 18, exluding newborns
+      !(!has_yr1 & AGEFIRST == 0)                      # Exclude newborns without first year
   )
 
-# Subset to those younger than 18 in first observed year
-meps18 <- meps_person %>% filter(in_cohort)
+# Checks n = 7699
+sum(meps_all$in_cohort)
+meps_all %>% filter(in_cohort) %>% count(obs_pattern)
 
-# Checks to ensure > 18 years at start of observation
-nrow(meps18)                      # 7901
-table(meps18$obs_pattern)         # both_years: 5792, yr1_only: 1839, yr2_only: 270
-table(meps18$AGEDOUT, useNA = "ifany")   # FALSE 5708, TRUE 354, NA 1839
-
-names(meps18)
+# Check for newborns: AGEFIRST = 0, n = 0 with no first year
+meps_all %>% filter(in_cohort, !has_yr1) %>% count(AGEFIRST)
 
 
-# 5) Create model variables ----------------------------------------------------
 
-# Outcome
-# Composite of 6 variables
-# Coded: 1 = Yes; 0 = No
-outcome_vars <- c("DELAYCOST","YBARCARE","YBARDENTAL","YBARMEDS","DELAYDTCST","DELAYRXCST")
+# 4) CREATE OUTCOME VARIABLE ---------------------------------------------------
+# Item coding: 1 = No, 2 = Yes. Built for everyone; only cohort members are analyzed.
 
-meps18 <- meps18 %>%
+# Outcome and covariate: forgone care (composite of 6 items)
+outcome_vars <- c("DELAYCOST", "YBARCARE", "YBARDENTAL", "YBARMEDS",
+                  "DELAYDTCST", "DELAYRXCST")
+
+meps_all <- meps_all %>%
   mutate(
-    # Covariate
     # Year 1: any item Yes -> 1; all six answered No -> 0; otherwise NA
     FORGONE_YR1 = case_when(
       if_any(all_of(paste0(outcome_vars, "_1")), ~ .x %in% 2) ~ 1L,
       if_all(all_of(paste0(outcome_vars, "_1")), ~ .x %in% 1) ~ 0L,
       TRUE ~ NA_integer_),
-    # Outcome
-    # Year 2: any item Yes -> 1; all six answered No -> 0; otherwise NA
+    # Year 2 (outcome): same rule
     FORGONE_YR2 = case_when(
       if_any(all_of(paste0(outcome_vars, "_2")), ~ .x %in% 2) ~ 1L,
       if_all(all_of(paste0(outcome_vars, "_2")), ~ .x %in% 1) ~ 0L,
@@ -103,67 +102,123 @@ meps18 <- meps18 %>%
   )
 
 
-table(meps18$FORGONE_YR1, useNA = "ifany") # 0 = 7111; 1 = 366
-table(meps18$FORGONE_YR2, useNA = "ifany") # 0 = 5652; 1 = 302
-meps18 %>%
-  filter(obs_pattern == "both_years") %>%
-  count(FORGONE_YR1, FORGONE_YR2)
+
+# 5) SURVEY DESIGN VARIABLES ---------------------------------------------------
+
+# Missing year-2 weight -> 0: keeps the person in the design, adds nothing to estimates.
+# Divide by 4 because 4 panels (25-28) are pooled.
+
+# Check for NA and 0 in survey variables
+survey_var_check <- meps_all %>%
+  group_by(PANEL) %>%                                                    # audit each panel
+  summarise(
+    n                   = n(),                                           # count of people in panel
+    psu1_missing        = sum(is.na(PSUPLD_1)),                          # missing year-1 pooled PSU
+    psu2_missing        = sum(is.na(PSUPLD_2)),                          # missing year-2 pooled PSU
+    strata1_missing     = sum(is.na(STRATAPLD_1)),                       # missing year-1 pooled stratum
+    strata2_missing     = sum(is.na(STRATAPLD_2)),                       # missing year-2 pooled stratum
+    psu_both_missing    = sum(is.na(PSUPLD_1) & is.na(PSUPLD_2)),        # no PSU in either year (coalesce() can't fix)
+    strata_both_missing = sum(is.na(STRATAPLD_1) & is.na(STRATAPLD_2)),  # no stratum in either year (coalesce() can't fix)
+    wt1_missing         = sum(is.na(PERWEIGHT_1)),                       # missing year-1 weight (no year-1 record)
+    wt1_zero            = sum(PERWEIGHT_1 == 0, na.rm = TRUE),           # year-1 weight already 0 in file
+    wt2_missing         = sum(is.na(PERWEIGHT_2)),                       # missing year-2 weight (will be set to 0)
+    wt2_zero            = sum(PERWEIGHT_2 == 0, na.rm = TRUE),           # year-2 weight already 0 in file
+    wt1_zero_wt2_pos    = sum(PERWEIGHT_1 == 0 & PERWEIGHT_2 > 0,
+                              na.rm = TRUE),                             # zero year-1 weight but positive year-2 weight
+    psu_match           = mean(PSUPLD_1 == PSUPLD_2, na.rm = TRUE),      # share with same PSU in both years (1 = matching)
+    strata_match        = mean(STRATAPLD_1 == STRATAPLD_2, na.rm = TRUE) # share with same stratum in both years (1 = matching)
+  )
+survey_var_check
 
 
-# Chronic Condition
-table(meps18$CHSPECND_1, useNA = "ifany") # reported in year 1
-table(meps18$CHSPECND_2, useNA = "ifany") # reported in year 2
-
-condition_vars <- c("CHSPECND_1", "CHSPECND_2")
-
-meps18 <- meps18 %>%
+meps_all <- meps_all %>%
   mutate(
-    CHSPECND_ANY = case_when(
-      if_any(all_of(condition_vars), ~ .x %in% 2) ~ 1L,
-      if_any(all_of(condition_vars), ~ .x %in% 1) ~ 0L,
-      TRUE ~ NA_integer_)
-    )
-
-table(meps18$CHSPECND_ANY, useNA = "ifany")
-table(meps18$CHSPECND_1, meps18$CHSPECND_2, useNA = "ifany")
-
-
-# Insurance 
-
-insurance_vars <- c("COVERTYPE_1", "COVERTYPE_2")
-
-table(meps18$COVERTYPE_1, useNA = "ifany")
-table(meps18$COVERTYPE_2, useNA = "ifany")
-table(meps18$COVERTYPE_1, meps18$COVERTYPE_2, useNA = "ifany")
-
-meps18 <- meps18 %>%
-  mutate(
-    COVERTYPE_BOTH = case_when(
-      if_any(all_of(insurance_vars), ~ .x %in% 4)                            ~ 2L,  # ever uninsured
-      !is.na(COVERTYPE_1) & !is.na(COVERTYPE_2) & COVERTYPE_1 == COVERTYPE_2 ~ 0L,  # same type both years
-      !is.na(COVERTYPE_1) & !is.na(COVERTYPE_2) & COVERTYPE_1 != COVERTYPE_2 ~ 1L,  # switched, insured both years
-      TRUE ~ NA_integer_)
+    PSUPLD    = coalesce(PSUPLD_1,    PSUPLD_2),
+    STRATAPLD = coalesce(STRATAPLD_1, STRATAPLD_2),
+    WEIGHT    = ifelse(is.na(PERWEIGHT_2), 0, PERWEIGHT_2 / 4),
+    
+    # Analytic sample: cohort member observed in BOTH years with a positive weight
+    in_analysis = in_cohort & has_yr1 & has_yr2 & WEIGHT > 0
   )
 
+# Checks: all three should be 0
+meps_all %>%
+  summarise(
+    psu_na    = sum(is.na(PSUPLD)),
+    strata_na = sum(is.na(STRATAPLD)),
+    wt_na     = sum(is.na(WEIGHT))
+  )
 
-# How are variables coded? -----------------------------------------------------
-vars <- c("DELAYCOST","YBARCARE","YBARDENTAL","YBARMEDS","DELAYDTCST","DELAYRXCST",
-          "HINOTCOV","COVERTYPE",
-          "CHSPECND" ,"CHPMED","CHPMCOND","CHPMCOND12M","CHMORCARE","CHMCCOND","CHMCCOND12M",
-          "CHLIMCOND12M","CHTHERAPY","CHTHCOND","CHTHCOND12M","CHCNSL12M",
-          "HEALTH","POVCAT","RACEA","HISPETH","USBORN")
-
-meps18 %>%
-  select(matches(paste0("^(", paste(vars, collapse = "|"), ")_[12]$"))) %>%
-  mutate(across(everything(), as.numeric)) %>%
-  pivot_longer(everything(), names_to = "var", values_to = "code") %>%
-  count(var, code) %>%
-  group_by(var) %>%
-  summarise(codes = paste0(code, "=", n, collapse = ", "), .groups = "drop") %>%
-  print(n = Inf, width = Inf)
+# Sample sizes
+table(meps_all$in_analysis)
+meps_all %>% filter(in_cohort) %>% summarise(n_cohort = n(), n_zero_wt = sum(WEIGHT == 0))
 
 
+# 5) BUILD THE DESIGN OBJECT ON EVERYONE, THEN SUBSET --------------------------
+# des_cohort is the analytic dataset
+
+options(survey.lonely.psu = "adjust")   # adjust if a stratum has a single PSU
+
+# Design object
+des <- svydesign(
+  ids     = ~PSUPLD,
+  strata  = ~STRATAPLD,
+  weights = ~WEIGHT,
+  data    = meps_all,     
+  nest    = TRUE
+)
+
+des_cohort <- subset(des, in_analysis) # Subset for children/teens
 
 
+# 6) ATTRITION CHECK -----------------------------------------------------------
+# Do children lost after year 1 differ from those with a full two years?
+# Uses year-1 versions of the predictors, so the groups are compared fairly
+# (has_yr2 = FALSE: lost after year 1; has_yr2 = TRUE: observed in both years)
+attrition_check <- meps_all %>%
+  filter(in_cohort, has_yr1) %>%
+  group_by(has_yr2) %>%
+  summarise(
+    n             = n(),
+    mean_age      = mean(AGEFIRST, na.rm = TRUE),
+    pct_chronic_1 = mean(CHRONIC_1 == "Chronic condition", na.rm = TRUE),
+    pct_private   = mean(INSURANCE_1 == "Private",   na.rm = TRUE),
+    pct_public    = mean(INSURANCE_1 == "Public",    na.rm = TRUE),
+    pct_uninsured = mean(INSURANCE_1 == "Uninsured", na.rm = TRUE),
+    pct_forgone1  = mean(FORGONE_YR1 == 1, na.rm = TRUE)
+  )
 
+print(attrition_check, width = Inf)
+
+
+attr_data <- meps_all %>% filter(in_cohort, has_yr1)
+
+attr_tab <- CreateTableOne(
+  vars       = c("AGEFIRST", "CHRONIC_1", "INSURANCE_1", "FORGONE_YR1"),
+  strata     = "has_yr2",
+  data       = attr_data,
+  factorVars = c("CHRONIC_1", "INSURANCE_1", "FORGONE_YR1")
+)
+
+print(attr_tab, smd = TRUE, test = FALSE)   # SMDs, no p-values
+
+# Overall attrition among children observed in year 1
+attr_all <- meps_all %>%
+  filter(in_cohort, has_yr1) %>%
+  summarise(
+    n_year1    = n(),
+    n_lost     = sum(!has_yr2),
+    attrition  = 100 * mean(!has_yr2),
+    retention  = 100 * mean(has_yr2)
+  )
+
+# By panel (panel 25 started in 2020, so expect it to be higher)
+attr_panel <- meps_all %>%
+  filter(in_cohort, has_yr1) %>%
+  group_by(PANEL) %>%
+  summarise(
+    n_year1   = n(),
+    n_lost    = sum(!has_yr2),
+    attrition = round(100 * mean(!has_yr2), 1)
+  )
 

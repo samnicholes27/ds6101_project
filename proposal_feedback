@@ -1,0 +1,34 @@
+# PROPOSAL FEEDBACK ############################################################
+
+Go. This is now a real proposal: an extract built, 7,901 children, the outcome coded, 
+and you have spotted the power problem yourself.
+
+
+(1) Fix the timing. Use conditions and insurance from year 1 to predict forgone care in year 2. 
+Predictors measured in the same year as the outcome give an association with no order to it. 
+Including year-1 forgone care changes the question to "new" forgone care; run it as a second model, not the main one.
+
+
+(2) 302 events limits the model, so choose it now. A common rule is about 10 to 15 events per estimated coefficient, 
+so roughly 20 to 30 in all. Seven condition indicators, three insurance types, their interactions and covariates 
+exceed that. Use ANYCHRONIC x COVERTYPE: two interaction terms. Before fitting, make the table of children and 
+events in each condition-by-insurance cell. If the uninsured cells hold a handful of events, say so: a wide interval 
+on the interaction is a finding, not a failure.
+
+
+(3) Family income is not optional. It drives both insurance type (Medicaid eligibility) and whether a 
+family forgoes care, so leaving it out credits insurance with income's effect. 
+Add income relative to the poverty line, with age, sex, race/ethnicity and region. 
+Fix this list before you fit; skip the literature review.
+
+
+(4) Look inside the composite. Report the rate of each of the six items. 
+If dental drives most of the 302, run medical care alone as a check.
+
+
+(5) Weights and the sample. Use the panel (two-year) weight with the strata and 
+PSU variables (survey::svyglm), or fit unweighted and say the results describe the sample. 
+Exclude the 200 newborns without a full year 1, and report the attrition you plan to compute.
+
+
+Your GitHub link goes to an invitations page; make sure the repository is shared with me.

@@ -31,7 +31,7 @@ PSU variables (survey::svyglm), or fit unweighted and say the results describe t
 
 
 Exclude the 200 newborns without a full year 1, # DONE
-and report the attrition you plan to compute.
+and report the attrition you plan to compute. # DONE
 
 
 Your GitHub link goes to an invitations page; make sure the repository is shared with me.

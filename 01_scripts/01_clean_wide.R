@@ -12,21 +12,17 @@ library(survey)
 # Imports a wide format version of the data with one person having multiple rows
 
 meps_wide <- read_csv("00_data/raw/meps_00013.csv", show_col_types = FALSE)
-
-
+names(meps_wide)
 
 # TIDY #########################################################################
 #   1) Need to drop panels with incomplete follow-up periods
 #   2) Need to collapse down to each person having a single row
 #   3) Identify analytic subset: Younger than 18 at start of study, excludes newborns
 #   4) Create outcome variable
+#   5) Identify survey design variables and create survey object for svy() functions
+#   6) Calculate attrition
 
 
-
-
-#   4) Subset to participants younger than 18 at start of observation and check
-#   5) Create model variables
-#   6) Prepare survey design variables
 
 
 # 1) SELECT PANELS -------------------------------------------------------------

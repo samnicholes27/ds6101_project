@@ -11,7 +11,7 @@ library(survey)
 # IMPORT #######################################################################
 # Imports a wide format version of the data with one person having multiple rows
 
-meps_wide <- read_csv("00_data/raw/meps_00013.csv", show_col_types = FALSE)
+meps_wide <- read_csv("00_data/raw/meps_00015.csv", show_col_types = FALSE)
 names(meps_wide)
 
 # TIDY #########################################################################
@@ -19,8 +19,10 @@ names(meps_wide)
 #   2) Need to collapse down to each person having a single row
 #   3) Identify analytic subset: Younger than 18 at start of study, excludes newborns
 #   4) Create outcome variable
-#   5) Identify survey design variables and create survey object for svy() functions
-#   6) Calculate attrition
+#   5) Recode main independent variables for insurance and chronic conditions
+#   6) Recode other covariates
+#   7) Identify survey design variables and create survey object for svy() functions
+#   8) Calculate attrition
 
 
 
@@ -77,7 +79,6 @@ meps_all %>% filter(in_cohort, !has_yr1) %>% count(AGEFIRST)
 
 
 # 4) CREATE OUTCOME VARIABLE ---------------------------------------------------
-# Item coding: 1 = No, 2 = Yes. Built for everyone; only cohort members are analyzed.
 
 # Outcome and covariate: forgone care (composite of 6 items)
 outcome_vars <- c("DELAYCOST", "YBARCARE", "YBARDENTAL", "YBARMEDS",
@@ -86,16 +87,94 @@ outcome_vars <- c("DELAYCOST", "YBARCARE", "YBARDENTAL", "YBARMEDS",
 meps_all <- meps_all %>%
   mutate(
     # Year 1: any item Yes -> 1; all six answered No -> 0; otherwise NA
-    FORGONE_YR1 = case_when(
-      if_any(all_of(paste0(outcome_vars, "_1")), ~ .x %in% 2) ~ 1L,
-      if_all(all_of(paste0(outcome_vars, "_1")), ~ .x %in% 1) ~ 0L,
-      TRUE ~ NA_integer_),
+    FORGONE_YR1 = labelled(
+      case_when(
+        if_any(all_of(paste0(outcome_vars, "_1")), ~ .x %in% 2) ~ 1L,
+        if_all(all_of(paste0(outcome_vars, "_1")), ~ .x %in% 1) ~ 0L,
+        TRUE ~ NA_integer_),
+      labels = c("No" = 0, "Yes" = 1),
+      label  = "Any forgone/delayed care or medication due to cost, year 1"
+    ),
     # Year 2 (outcome): same rule
-    FORGONE_YR2 = case_when(
-      if_any(all_of(paste0(outcome_vars, "_2")), ~ .x %in% 2) ~ 1L,
-      if_all(all_of(paste0(outcome_vars, "_2")), ~ .x %in% 1) ~ 0L,
-      TRUE ~ NA_integer_)
+    FORGONE_YR2 = labelled(
+      case_when(
+        if_any(all_of(paste0(outcome_vars, "_2")), ~ .x %in% 2) ~ 1L,
+        if_all(all_of(paste0(outcome_vars, "_2")), ~ .x %in% 1) ~ 0L,
+        TRUE ~ NA_integer_),
+      labels = c("No" = 0, "Yes" = 1),
+      label  = "Any forgone/delayed care or medication due to cost, year 2 (outcome)"
+    )
   )
+
+# check
+table(as_factor(meps_all$FORGONE_YR1), useNA = "ifany")
+table(as_factor(meps_all$FORGONE_YR2), useNA = "ifany")
+
+
+# 5) RECODE MAIN INDEPENDENT VARIABLES -----------------------------------------
+
+# CHSPECND: 0 = NIU, 1 = No, 2 = Yes, 9 = Unknown  -> NIU and Unknown set to NA
+# COVERTYPE: 1 = Private, 2 = Medicaid/other public, 4 = Uninsured
+meps_all <- meps_all %>%
+  mutate(
+    CHRONIC_1 = factor(
+      case_when(CHSPECND_1 == 2 ~ "1",
+                CHSPECND_1 == 1 ~ "0"),
+      levels = c("0", "1"),
+      labels = c("No condition", "Chronic condition")),
+    INSURANCE_1 = factor(
+      case_when(COVERTYPE_1 == 1 ~ "1",     # private
+                COVERTYPE_1 == 2 ~ "2",     # public
+                COVERTYPE_1 == 4 ~ "0"),    # uninsured
+      levels = c("0", "1", "2"),
+      labels = c("Uninsured", "Public", "Private"))
+  )
+
+# Checks: only the expected raw codes in the cohort, and the recode matches
+meps_all %>% filter(in_cohort) %>% count(CHSPECND_1, CHRONIC_1)
+meps_all %>% filter(in_cohort) %>% count(COVERTYPE_1, INSURANCE_1)
+
+
+# 6) RECODE COVARIATES ---------------------------------------------------------
+meps_all <- meps_all %>%
+  mutate(
+    # ---- SEX -> female (0 = male, 1 = female) ----
+    # IPUMS coding: 1 = Male, 2 = Female (no missing codes in samples 20-24)
+    SEX_1 = labelled(
+      case_when(
+        SEX == 1 ~ 0L,
+        SEX == 2 ~ 1L,
+        TRUE       ~ NA_integer_
+      ),
+      labels = c("Male" = 0, "Female" = 1),
+      label  = "Sex"
+    ),
+    
+    # ---- RACEA + HISPETH -> race_eth (0-4) ----
+    RACEETH = labelled(
+      case_when(
+        HISPETH_1 == 10 & RACEA_1 == 100                    ~ 0L,  # White
+        HISPETH_1 %in% c(20, 30, 40, 50, 60, 61, 70)        ~ 1L,  # Hispanic
+        HISPETH_1 == 10 & RACEA_1 == 200                    ~ 2L,  # Black
+        HISPETH_1 == 10 & RACEA_1 == 410                    ~ 3L,  # Asian
+        HISPETH_1 == 10 & RACEA_1 %in% c(310, 420, 610:616) ~ 4L,  # Multiple/Other
+        TRUE                                                ~ NA_integer_
+      ),
+      labels = c("White" = 0, "Hispanic" = 1, "Black" = 2,
+                 "Asian" = 3, "Multiple/Other" = 4),
+      label  = "Race/ethnicity (Hispanic takes priority; other groups are non-Hispanic)"
+    ),
+    
+    # Factor versions for modeling (reference = first level: Male / White)
+    female_f   = as_factor(SEX_1),
+    race_eth_f = as_factor(RACEETH)
+  )
+
+# ---- Checks ----
+table(meps_all$SEX, meps_all$SEX_1, useNA = "ifany")
+table(as_factor(meps_all$RACEETH), useNA = "ifany")
+table(meps_all$RACEA_1, meps_all$RACEETH, useNA = "ifany")
+table(meps_all$HISPETH_1, meps_all$RACEETH, useNA = "ifany")
 
 
 

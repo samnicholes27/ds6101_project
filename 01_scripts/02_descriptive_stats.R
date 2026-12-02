@@ -15,9 +15,9 @@ RACEA
 REGIONMEPS
 CPSFAMSIZE ########
 COVERTYPE
-INSMMX
 CHSPECND
 
+table(des_cohort$variables$CHRONIC_1) # DONE
 
 table(des_cohort$variables$SEX)
 table(des_cohort$variables$RACEA_1)

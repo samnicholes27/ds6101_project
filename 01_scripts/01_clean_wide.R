@@ -6,6 +6,8 @@ library(haven)
 library(table1)
 library(tableone)
 library(survey)
+library(gtsummary)
+library(psych)
 
 
 # IMPORT #######################################################################
@@ -77,7 +79,6 @@ meps_all %>% filter(in_cohort) %>% count(obs_pattern)
 meps_all %>% filter(in_cohort, !has_yr1) %>% count(AGEFIRST)
 
 
-
 # 4) CREATE OUTCOME VARIABLE ---------------------------------------------------
 
 # Outcome and covariate: forgone care (composite of 6 items)
@@ -87,28 +88,26 @@ outcome_vars <- c("DELAYCOST", "YBARCARE", "YBARDENTAL", "YBARMEDS",
 meps_all <- meps_all %>%
   mutate(
     # Year 1: any item Yes -> 1; all six answered No -> 0; otherwise NA
-    FORGONE_YR1 = labelled(
+    # Label: Any forgone/delayed care or medication due to cost, year 1
+    FORGONE_YR1 = factor(
       case_when(
-        if_any(all_of(paste0(outcome_vars, "_1")), ~ .x %in% 2) ~ 1L,
-        if_all(all_of(paste0(outcome_vars, "_1")), ~ .x %in% 1) ~ 0L,
-        TRUE ~ NA_integer_),
-      labels = c("No" = 0, "Yes" = 1),
-      label  = "Any forgone/delayed care or medication due to cost, year 1"
-    ),
+        if_any(all_of(paste0(outcome_vars, "_1")), ~ .x %in% 2) ~ "1",
+        if_all(all_of(paste0(outcome_vars, "_1")), ~ .x %in% 1) ~ "0"),
+      levels = c("0", "1"),
+      labels = c("No", "Yes")),
     # Year 2 (outcome): same rule
-    FORGONE_YR2 = labelled(
+    # Label: Any forgone/delayed care or medication due to cost, year 2 (outcome)
+    FORGONE_YR2 = factor(
       case_when(
-        if_any(all_of(paste0(outcome_vars, "_2")), ~ .x %in% 2) ~ 1L,
-        if_all(all_of(paste0(outcome_vars, "_2")), ~ .x %in% 1) ~ 0L,
-        TRUE ~ NA_integer_),
-      labels = c("No" = 0, "Yes" = 1),
-      label  = "Any forgone/delayed care or medication due to cost, year 2 (outcome)"
-    )
+        if_any(all_of(paste0(outcome_vars, "_2")), ~ .x %in% 2) ~ "1",
+        if_all(all_of(paste0(outcome_vars, "_2")), ~ .x %in% 1) ~ "0"),
+      levels = c("0", "1"),
+      labels = c("No", "Yes"))
   )
 
 # check
-table(as_factor(meps_all$FORGONE_YR1), useNA = "ifany")
-table(as_factor(meps_all$FORGONE_YR2), useNA = "ifany")
+table(meps_all$FORGONE_YR1, useNA = "ifany")
+table(meps_all$FORGONE_YR2, useNA = "ifany")
 
 
 # 5) RECODE MAIN INDEPENDENT VARIABLES -----------------------------------------
@@ -123,8 +122,8 @@ meps_all <- meps_all %>%
       levels = c("0", "1"),
       labels = c("No condition", "Chronic condition")),
     INSURANCE_1 = factor(
-      case_when(COVERTYPE_1 == 1 ~ "1",     # private
-                COVERTYPE_1 == 2 ~ "2",     # public
+      case_when(COVERTYPE_1 == 1 ~ "2",     # private
+                COVERTYPE_1 == 2 ~ "1",     # public
                 COVERTYPE_1 == 4 ~ "0"),    # uninsured
       levels = c("0", "1", "2"),
       labels = c("Uninsured", "Public", "Private"))
@@ -136,49 +135,40 @@ meps_all %>% filter(in_cohort) %>% count(COVERTYPE_1, INSURANCE_1)
 
 
 # 6) RECODE COVARIATES ---------------------------------------------------------
+# Reference level for modeling = first level: Male / White
 meps_all <- meps_all %>%
   mutate(
     # ---- SEX -> female (0 = male, 1 = female) ----
     # IPUMS coding: 1 = Male, 2 = Female (no missing codes in samples 20-24)
-    SEX_1 = labelled(
+    SEX_1 = factor(
       case_when(
-        SEX == 1 ~ 0L,
-        SEX == 2 ~ 1L,
-        TRUE       ~ NA_integer_
-      ),
-      labels = c("Male" = 0, "Female" = 1),
-      label  = "Sex"
-    ),
+        SEX == 1 ~ "0",
+        SEX == 2 ~ "1"),
+      levels = c("0", "1"),
+      labels = c("Male", "Female")),
     
     # ---- RACEA + HISPETH -> race_eth (0-4) ----
-    RACEETH = labelled(
+    # Label: Race/ethnicity (Hispanic takes priority; other groups are non-Hispanic)
+    RACEETH = factor(
       case_when(
-        HISPETH_1 == 10 & RACEA_1 == 100                    ~ 0L,  # White
-        HISPETH_1 %in% c(20, 30, 40, 50, 60, 61, 70)        ~ 1L,  # Hispanic
-        HISPETH_1 == 10 & RACEA_1 == 200                    ~ 2L,  # Black
-        HISPETH_1 == 10 & RACEA_1 == 410                    ~ 3L,  # Asian
-        HISPETH_1 == 10 & RACEA_1 %in% c(310, 420, 610:616) ~ 4L,  # Multiple/Other
-        TRUE                                                ~ NA_integer_
-      ),
-      labels = c("White" = 0, "Hispanic" = 1, "Black" = 2,
-                 "Asian" = 3, "Multiple/Other" = 4),
-      label  = "Race/ethnicity (Hispanic takes priority; other groups are non-Hispanic)"
-    ),
-    
-    # Factor versions for modeling (reference = first level: Male / White)
-    female_f   = as_factor(SEX_1),
-    race_eth_f = as_factor(RACEETH)
+        HISPETH_1 == 10 & RACEA_1 == 100                    ~ "0",  # White
+        HISPETH_1 %in% c(20, 30, 40, 50, 60, 61, 70)        ~ "1",  # Hispanic
+        HISPETH_1 == 10 & RACEA_1 == 200                    ~ "2",  # Black
+        HISPETH_1 == 10 & RACEA_1 == 410                    ~ "3",  # Asian
+        HISPETH_1 == 10 & RACEA_1 %in% c(310, 420, 610:616) ~ "4"), # Multiple/Other
+      levels = c("0", "1", "2", "3", "4"),
+      labels = c("White", "Hispanic", "Black", "Asian", "Multiple/Other"))
   )
 
 # ---- Checks ----
 table(meps_all$SEX, meps_all$SEX_1, useNA = "ifany")
-table(as_factor(meps_all$RACEETH), useNA = "ifany")
+table(meps_all$RACEETH, useNA = "ifany")
 table(meps_all$RACEA_1, meps_all$RACEETH, useNA = "ifany")
 table(meps_all$HISPETH_1, meps_all$RACEETH, useNA = "ifany")
 
 
 
-# 5) SURVEY DESIGN VARIABLES ---------------------------------------------------
+# 7) SURVEY DESIGN VARIABLES ---------------------------------------------------
 
 # Missing year-2 weight -> 0: keeps the person in the design, adds nothing to estimates.
 # Divide by 4 because 4 panels (25-28) are pooled.
@@ -229,7 +219,7 @@ table(meps_all$in_analysis)
 meps_all %>% filter(in_cohort) %>% summarise(n_cohort = n(), n_zero_wt = sum(WEIGHT == 0))
 
 
-# 5) BUILD THE DESIGN OBJECT ON EVERYONE, THEN SUBSET --------------------------
+# 8) BUILD THE DESIGN OBJECT ON EVERYONE, THEN SUBSET --------------------------
 # des_cohort is the analytic dataset
 
 options(survey.lonely.psu = "adjust")   # adjust if a stratum has a single PSU
@@ -246,7 +236,7 @@ des <- svydesign(
 des_cohort <- subset(des, in_analysis) # Subset for children/teens
 
 
-# 6) ATTRITION CHECK -----------------------------------------------------------
+# 9) ATTRITION CHECK -----------------------------------------------------------
 # Do children lost after year 1 differ from those with a full two years?
 # Uses year-1 versions of the predictors, so the groups are compared fairly
 # (has_yr2 = FALSE: lost after year 1; has_yr2 = TRUE: observed in both years)
@@ -260,7 +250,7 @@ attrition_check <- meps_all %>%
     pct_private   = mean(INSURANCE_1 == "Private",   na.rm = TRUE),
     pct_public    = mean(INSURANCE_1 == "Public",    na.rm = TRUE),
     pct_uninsured = mean(INSURANCE_1 == "Uninsured", na.rm = TRUE),
-    pct_forgone1  = mean(FORGONE_YR1 == 1, na.rm = TRUE)
+    pct_forgone1  = mean(FORGONE_YR1 == "Yes", na.rm = TRUE)
   )
 
 print(attrition_check, width = Inf)

@@ -1,0 +1,262 @@
+---
+title: "report_sam_nicholes"
+author: "Sam Nicholes, MPH"
+date: "2026-12-06"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    number_sections: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+# PACKAGES ---------------------------------------------------------------------
+library(tidyverse)
+library(haven)
+library(table1)
+library(tableone)
+library(survey)
+library(gtsummary)
+library(psych)
+
+
+# IMPORT -----------------------------------------------------------------------
+
+# Raw data set
+meps_all <- readRDS("00_data/processed/meps_all.rds")
+length(meps_all$MEPSID)
+
+# Analytic data set
+des_cohort <- readRDS("00_data/processed/des_cohort.rds")
+
+# check import
+nrow(des_cohort$variables)   # 5666
+summary(des_cohort) # Survey design object
+
+```
+
+
+# Research Question
+In the United States, health insurance is commonly used to cover expenses that patients would otherwise be unable to afford, especially for chronic conditions where care and treatment last for months and years and can be a financial burden. Children, in particular are reliant on healthcare coverage, being a vulnerable population financially and medically. My objective for this report is to research the following question: Among children and adolescents under 18, is there an interaction between chronic non-communicable health conditions and health insurance type (including being uninsured) in predicting later forgone healthcare? Answering this question can help identify why needed care and treatment are postponed or not received and how to develop policy and programs around healthcare coverage, and filling the financial and medical needs of a vulnerable population.
+
+# The Data
+## Source and Study Design
+The dataset used for this report comes from the Medical Expenditure Panel Survey (MEPS). MEPS is a nationally representative survey of the U.S. civilian non-institutionalized population, run by the Agency for Healthcare Research and Quality (AHRQ). It uses overlapping two-year panels to collect person-level data on health conditions, insurance coverage, healthcare use, expenditures and access to care. MEPS draws its sample from households that responded to the previous year's National Health Interview Survey (NHIS), and then interviews every eligible family member in each selected household across five rounds over two years. Because people within a household and family are correlated, analyses use the MEPS strata, primary sampling unit and weight variables so that standard errors and estimates reflect this clustered design.
+
+
+## Cohort Construction
+The raw data set has `r length(unique(meps_all$MEPSID))` participants, adults and minors, and is ultimately restricted down to complete panels of adolescents and children younger then 18 at the start of observation, giving a total n of `r nrow(des_cohort$variables)`. Four panels make up the cohort, the first panel entering the study in 2020 and the last panel exiting the study in 2024 (Figure 1). The years 2020-2024 were selected because of major survey modifications made in 2020 due to the COVID-19 pandemic and the 2024 is the most recent data that is publicly available. Panels that exited the study in 2020 or started in 2024 were not included in the analysis due to not having a complete observation period needed to answer the research question.
+
+
+```{r, out.width="80%", fig.align="center", fig.cap="Figure 1: MEPS cohorts of 2-year panels starting in 2020 and ending in 2024. Panels 25-28 are inlcuded in the analytic data set.", echo=FALSE}
+knitr::include_graphics("02_output/meps_panel_overlap_2020_2024.png")
+```
+
+
+## Attrition and Missing Data
+
+```{r, include=FALSE}
+attrition_check <- meps_all %>%
+  filter(in_cohort, has_yr1) %>%
+  group_by(has_yr2) %>%
+  summarise(
+    n             = n(),
+    mean_age      = mean(AGEFIRST, na.rm = TRUE),
+    pct_chronic_1 = mean(CHRONIC_1 == "Chronic condition", na.rm = TRUE),
+    pct_private   = mean(INSURANCE_1 == "Private",   na.rm = TRUE),
+    pct_public    = mean(INSURANCE_1 == "Public",    na.rm = TRUE),
+    pct_uninsured = mean(INSURANCE_1 == "Uninsured", na.rm = TRUE),
+    pct_forgone1  = mean(FORGONE_YR1 == "Yes", na.rm = TRUE)
+  )
+
+print(attrition_check, width = Inf)
+
+
+attr_data <- meps_all %>% filter(in_cohort, has_yr1)
+
+attr_tab <- CreateTableOne(
+  vars       = c("AGEFIRST", "CHRONIC_1", "INSURANCE_1", "FORGONE_YR1"),
+  strata     = "has_yr2",
+  data       = attr_data,
+  factorVars = c("CHRONIC_1", "INSURANCE_1", "FORGONE_YR1")
+)
+
+print(attr_tab, smd = TRUE, test = FALSE)   # SMDs, no p-values
+
+# Overall attrition among children observed in year 1
+attr_all <- meps_all %>%
+  filter(in_cohort, has_yr1) %>%
+  summarise(
+    n_year1    = n(),
+    n_lost     = sum(!has_yr2),
+    attrition  = 100 * mean(!has_yr2),
+    retention  = 100 * mean(has_yr2)
+  )
+
+# By panel (panel 25 started in 2020, so expect it to be higher)
+attr_panel <- meps_all %>%
+  filter(in_cohort, has_yr1) %>%
+  group_by(PANEL) %>%
+  summarise(
+    n_year1   = n(),
+    n_lost    = sum(!has_yr2),
+    attrition = round(100 * mean(!has_yr2), 1)
+  )
+
+n_zero_both <- meps_all %>%
+  filter(in_cohort, has_yr1, has_yr2, PERWEIGHT_1 == 0) %>%
+  nrow()
+
+```
+
+
+Additionally, `r attr_all$n_lost` children and adolescents were lost-to-follow-up in the second year of observation, and are not included in the analyses as the outcome is dependent on a measurement of forgone care in the second year resulting in an attrition rate of of `r round(attr_all$attrition, 2)`% (Table 1).
+
+A group of children and adolescents, n = `r n_zero_both`, were determined by MEPS to be out of scope during observation and were assigned a survey weight of 0 and are also not included in the analysis. No other restriction or censoring was conducted.
+
+Key characterstics, including chronic condition and insurance status in the first year, were assessed for any difference that could impact the analysis (Table 2). Those lost-to-follow up do not meaningfully differ from those retained and zero-weight participants make up only a small proportion such that estimation of effects should not be impacted in a statistically significant way.
+
+
+```{r, echo=FALSE}
+
+n_analytic <- nrow(des_cohort$variables)
+
+stopifnot(attr_all$n_year1 - attr_all$n_lost - n_zero_both == n_analytic)
+
+sample_flow <- tibble(
+  Step = c("Children under 18 observed in year 1",
+           "Lost to follow-up",
+           "Zero survey weight, observed in both years",
+           "Analytic sample"),
+  n    = c(attr_all$n_year1,
+           -attr_all$n_lost,
+           -n_zero_both,
+           n_analytic)
+)
+
+knitr::kable(
+  sample_flow,
+  col.names   = c("Step", "n"),
+  format.args = list(big.mark = ","),
+  align       = c("l", "r"),
+  caption     = "Table 1: Derivation of the analytic sample"
+)
+```
+
+
+
+```{r, echo=FALSE}
+attrition_check <- meps_all %>%
+  filter(in_cohort, has_yr1) %>%
+  mutate(group = factor(
+    case_when(!has_yr2    ~ "Lost to follow-up",
+              in_analysis ~ "Analytic sample",
+              TRUE        ~ "Zero weight, both years"),
+    levels = c("Analytic sample", "Lost to follow-up", "Zero weight, both years"))) %>%
+  group_by(group) %>%
+  summarise(
+    n             = n(),
+    mean_age      = mean(AGEFIRST, na.rm = TRUE),
+    pct_chronic_1 = 100 * mean(CHRONIC_1 == "Chronic condition", na.rm = TRUE),
+    pct_private   = 100 * mean(INSURANCE_1 == "Private",   na.rm = TRUE),
+    pct_public    = 100 * mean(INSURANCE_1 == "Public",    na.rm = TRUE),
+    pct_uninsured = 100 * mean(INSURANCE_1 == "Uninsured", na.rm = TRUE),
+    pct_forgone1  = 100 * mean(FORGONE_YR1 == "Yes", na.rm = TRUE),
+    .groups = "drop")
+
+# groups must add up to the cohort observed in year 1
+stopifnot(sum(attrition_check$n) == 7631)
+
+attrition_check %>%
+  mutate(n = formatC(n, format = "d", big.mark = ","),
+         across(-c(group, n), ~ formatC(.x, format = "f", digits = 1))) %>%
+  pivot_longer(-group, names_to = "Characteristic", values_to = "value") %>%
+  pivot_wider(names_from = group, values_from = value) %>%
+  mutate(Characteristic = recode(Characteristic,
+    n             = "n",
+    mean_age      = "Age, mean (years)",
+    pct_chronic_1 = "Chronic condition (%)",
+    pct_private   = "Private insurance (%)",
+    pct_public    = "Public insurance (%)",
+    pct_uninsured = "Uninsured (%)",
+    pct_forgone1  = "Forgone care in year 1 (%)")) %>%
+  knitr::kable(align = c("l", "r", "r", "r"),
+               caption = "Table 2: Year-1 characteristics of children by follow-up and survey weight status")
+```
+
+
+
+# Methods
+
+## Variable Definitions
+
+## Modeling Decisions
+
+## Survey Design and Weighting
+
+## Reproducibility
+
+# Results
+
+## Descriptive Summary
+
+
+
+```{r table1, echo=FALSE, message=FALSE, warning=FALSE}
+# Variables shown in Table 1 (AGEFIRST replaces AGE_1, see note below)
+predictors <- c("AGEFIRST", "SEX_1", "RACEETH", "POVLEV_1",
+                "CPSFAMSIZE_1", "CHRONIC_1", "INSURANCE_1")
+
+# Safety check: stop if any name is missing from the design
+missing_vars <- setdiff(predictors, names(des_cohort$variables))
+stopifnot("Variables not found in des_cohort" = length(missing_vars) == 0)
+
+stats <- list(all_continuous()  ~ "{mean} ({sd})",
+              all_categorical() ~ "{n} ({p}%)")
+
+labs <- list(AGEFIRST     ~ "Age (years)",
+             SEX_1        ~ "Sex",
+             RACEETH      ~ "Race/ethnicity",
+             POVLEV_1     ~ "Income to Poverty Level Ratio",
+             CPSFAMSIZE_1 ~ "Family size",
+             CHRONIC_1    ~ "Chronic condition (year 1)",
+             INSURANCE_1  ~ "Insurance type (year 1)")
+
+tbl_unw <- tbl_summary(des_cohort$variables, include = all_of(predictors),
+                       statistic = stats, label = labs,
+                       missing = "ifany",
+                       missing_stat = "{N_miss} ({p_miss}%)")
+
+tbl_w <- tbl_svysummary(des_cohort, include = all_of(predictors),
+                        statistic = stats, label = labs,
+                        missing = "ifany",
+                        missing_stat = "{N_miss} ({p_miss}%)")
+
+tbl_one <- tbl_merge(
+  list(tbl_unw, tbl_w),
+  tab_spanner = c("**Unweighted (sample)**", "**Weighted (population)**")
+)
+
+tbl_one
+
+```
+
+
+
+
+## Primary Model
+
+## Interaction / Sensitivity Results
+
+# Limitations and Interpretation
+
+## What the Results Support
+
+## What the Results Do Not Support
+
+### AI Disclosure
+Sonnet 5.5 from Anthropic's Claude was used in two fold: to generate code, for instance to do data pivots and transformations; and to make sense of the MEPS survey design and data structures. MEPS documentations was downloaded and then uploaded to Claude's Context to reference and inquires. 
+
+

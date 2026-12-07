@@ -33,25 +33,116 @@ table(des_cohort$variables$CHRONIC_1)
 table(des_cohort$variables$INSURANCE_1)
 
 
-
-# Outcome
-
 # Forgone care, year 1
 table(des_cohort$variables$FORGONE_YR1)
 
+table(des_cohort$variables$DELAYCOST_1)
+table(des_cohort$variables$YBARCARE_1)
+table(des_cohort$variables$YBARMEDS_1)
+table(des_cohort$variables$DELAYDTCST_1)
+table(des_cohort$variables$YBARDENTAL_1)
+table(des_cohort$variables$DELAYRXCST_1)
 
 
 # Forgone care, year 2
 table(des_cohort$variables$FORGONE_YR2)
 
+table(des_cohort$variables$DELAYCOST_2)
+table(des_cohort$variables$YBARCARE_2)
+table(des_cohort$variables$YBARMEDS_2)
+table(des_cohort$variables$DELAYDTCST_2)
+table(des_cohort$variables$YBARDENTAL_2)
+table(des_cohort$variables$DELAYRXCST_2)
 
 
+table(des_cohort$variables$CHRONIC_1, des_cohort$variables$INSURANCE_1)
+
+"""
+make the table of children and 
+events in each condition-by-insurance cell. If the uninsured cells hold a handful of events, say so: a wide interval 
+on the interaction is a finding, not a failure.
+"""
+
+# BIVARIATE BY FORGONE_YR2 -----------------------------------------------------
+
+dat <- des_cohort$variables
+grp <- dat$FORGONE_YR2
+
+# FUNCTIONS
+# Continuous: summary stats and side-by-side histograms by group
+cont_by <- function(v) {
+  print(psych::describeBy(dat[[v]], group = grp))
+  par(mfrow = c(1, nlevels(factor(grp))))
+  for (lv in levels(factor(grp))) {
+    hist(dat[[v]][grp == lv], main = paste(v, "| FORGONE_YR2 =", lv), xlab = v)
+  }
+  par(mfrow = c(1, 1))
+}
+
+# Categorical: counts, then column % (distribution within each FORGONE_YR2 group)
+cat_by <- function(v) {
+  t <- table(dat[[v]], grp, useNA = "ifany", dnn = c(v, "FORGONE_YR2"))
+  print(t)
+  print(round(100 * prop.table(t, 2), 1))
+}
+
+# Continuous -------------------------------------------------------------
+
+# Age
+cont_by("AGE_1")
+
+# Poverty Level
+cont_by("POVLEV_1")
+tapply(dat$POVLEV_1, grp, quantile, na.rm = TRUE)   # unweighted quantiles
+survey::svyby(~POVLEV_1, ~FORGONE_YR2, des_cohort, survey::svyquantile,
+              quantiles = c(.25, .5, .75), ci = TRUE, vartype = c("se", "ci")) # weighted quantiles
 
 
+qs <- c(.25, .5, .75)
+povlev_q <- do.call(rbind, lapply(
+  levels(factor(des_cohort$variables$FORGONE_YR2)),
+  function(lv) {
+    q  <- survey::svyquantile(~POVLEV_1,
+                              subset(des_cohort, FORGONE_YR2 == lv),
+                              quantiles = qs, ci = TRUE)
+    ci <- confint(q)
+    data.frame(
+      FORGONE_YR2 = lv,
+      quantile    = qs,
+      estimate    = as.numeric(coef(q)),
+      SE          = as.numeric(SE(q)),
+      lower95     = as.numeric(ci[, 1]),
+      upper95     = as.numeric(ci[, 2])
+    )
+  }
+))
+povlev_q[, 3:6] <- round(povlev_q[, 3:6], 2)
+print(povlev_q, row.names = FALSE)
 
 
+# Family Size
+cont_by("CPSFAMSIZE_1")
 
+# Categorical ------------------------------------------------------------
 
+cat_by("RACEETH")
+cat_by("CHRONIC_1")
+cat_by("INSURANCE_1")
+
+# Forgone care, year 1
+for (v in c("FORGONE_YR1", "DELAYCOST_1", "YBARCARE_1", "YBARMEDS_1",
+            "DELAYDTCST_1", "YBARDENTAL_1", "DELAYRXCST_1")) {
+  cat("\n====", v, "====\n")
+  cat_by(v)
+}
+
+# Forgone care, year 2
+for (v in c("DELAYCOST_2", "YBARCARE_2", "YBARMEDS_2",
+            "DELAYDTCST_2", "YBARDENTAL_2", "DELAYRXCST_2")) {
+  cat("\n====", v, "====\n")
+  cat_by(v)
+}
+# (FORGONE_YR2 itself is the stratifier, so its univariate table is dropped here.)
 
 # TABLE 1 ----------------------------------------------------------------------
 

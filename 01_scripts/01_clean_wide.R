@@ -16,6 +16,8 @@ library(psych)
 meps_wide <- read_csv("00_data/raw/meps_00015.csv", show_col_types = FALSE)
 names(meps_wide)
 
+length(unique(meps_wide$MEPSID))
+
 # TIDY #########################################################################
 #   1) Need to drop panels with incomplete follow-up periods
 #   2) Need to collapse down to each person having a single row
@@ -78,6 +80,8 @@ meps_all %>% filter(in_cohort) %>% count(obs_pattern)
 # Check for newborns: AGEFIRST = 0, n = 0 with no first year
 meps_all %>% filter(in_cohort, !has_yr1) %>% count(AGEFIRST)
 
+# Export processed data set of all participants
+saveRDS(meps_all, "00_data/processed/meps_all.rds")
 
 # 4) CREATE OUTCOME VARIABLE ---------------------------------------------------
 
@@ -235,6 +239,31 @@ des <- svydesign(
 
 des_cohort <- subset(des, in_analysis) # Subset for children/teens
 
+saveRDS(des_cohort, "00_data/processed/des_cohort.rds") # Save analytic data set
+
+length(des_cohort$variables$MEPSID)
+
+
+
+# Design object that does not drop ~1800 children lost to follow-up
+meps_all <- meps_all %>%
+  mutate(
+    # year-1 pooled weight (4 panels pooled)
+    WEIGHT_Y1   = ifelse(is.na(PERWEIGHT_1), 0, PERWEIGHT_1 / 4),
+    in_baseline = in_cohort & has_yr1 & WEIGHT_Y1 > 0
+  )
+
+# check: who is in the baseline cohort, by follow-up status
+table(in_cohort = meps_all$in_cohort, in_baseline = meps_all$in_baseline)
+meps_all %>% filter(in_baseline) %>% count(has_yr2)
+
+des_all_y1 <- svydesign(ids = ~PSUPLD, strata = ~STRATAPLD, weights = ~WEIGHT_Y1,
+                        data = meps_all, nest = TRUE)
+des_base <- subset(des_all_y1, in_baseline)   # includes the lost children
+length(des_base$variables$MEPSID)
+
+saveRDS(des_base, "00_data/processed/des_base.rds")
+
 
 # 9) ATTRITION CHECK -----------------------------------------------------------
 # Do children lost after year 1 differ from those with a full two years?
@@ -286,4 +315,40 @@ attr_panel <- meps_all %>%
     n_lost    = sum(!has_yr2),
     attrition = round(100 * mean(!has_yr2), 1)
   )
+
+
+retained <- meps_all %>% filter(in_cohort, has_yr1, has_yr2)
+nrow(retained)                                   # expect 5792
+
+# who is in the design vs. not
+retained <- retained %>% mutate(in_design = MEPSID %in% des_cohort$variables$MEPSID)
+table(retained$in_design)                        # expect 5666 / 126
+
+# profile the 126
+dropped <- retained %>% filter(!in_design)
+summary(dropped$PERWEIGHT_1)                       # zeros/NA?
+dropped %>% summarise(across(c(<your outcome>, <predictors>, <covariates>, PSU, STRATA),
+                             ~ sum(is.na(.))))
+
+
+# 1. find the weight/design columns in your data
+grep("weight|wt|psu|strata", names(meps_all), ignore.case = TRUE, value = TRUE)
+
+# 2. NA counts for every column, dropped vs. kept
+na_profile <- retained %>%
+  group_by(in_design) %>%
+  summarise(across(everything(), ~ sum(is.na(.x))), .groups = "drop") %>%
+  tidyr::pivot_longer(-in_design, names_to = "var", values_to = "n_na") %>%
+  tidyr::pivot_wider(names_from = in_design, values_from = n_na,
+                     names_prefix = "in_design_") %>%
+  filter(in_design_FALSE > 0) %>%
+  arrange(desc(in_design_FALSE))
+
+na_profile
+
+
+
+
+
+
 

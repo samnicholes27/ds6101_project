@@ -4,6 +4,7 @@ Go. This is now a real proposal: an extract built, 7,901 children, the outcome c
 and you have spotted the power problem yourself.
 
 
+# DONE
 (1) Fix the timing. Use conditions and insurance from year 1 to predict forgone care in year 2. 
 Predictors measured in the same year as the outcome give an association with no order to it. 
 Including year-1 forgone care changes the question to "new" forgone care; run it as a second model, not the main one.

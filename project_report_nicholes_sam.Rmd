@@ -207,7 +207,7 @@ attrition_check %>%
 | INSURANCE_1 | Categorical, 0 = Uninsured, 1 = Public Insurance, 2 = Private Insurance | **Interaction term**. Recoded from COVERTYPE which includes three mutually exclusive categories. Persons with more than one type of health insurance coverage were assigned to the first appropriate category of insurance used by participant. |
 | AGE_1 | Continuous | **Covariate**. Age of participant (years) at start of observation. |
 | SEX_1 | Boolean 1 = Female, 0 = Male | **Covariate**. Biological sex of participant. |
-| RACEETH | Categorical | **Covariate**. |
+| RACEETH | Categorical | **Covariate**. Race/ethnicity of participant. |
 | CPSFAMSIZE_1 | Continuous | **Covariate**. CPS family size. Families are defined as a group of two or more people related legally or biologically who are living together. This does not include unmarried partners or foster children. |
 | POVLEV_1 | Continuous | **Covariate**. Ratio of total family income (excluding capital gains and tax refunds) to the federal poverty line based on CPS family size and composition. |
 

@@ -48,8 +48,5 @@ po/*~
 # RStudio Connect folder
 rsconnect/
 
-# Research project: large or regenerable files
-02_output/
-03_writeup/
-04_literature/
+
 

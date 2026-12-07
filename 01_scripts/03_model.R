@@ -73,5 +73,22 @@ or_tab(fit_int)
 
 
 
+# ------------------------------------------------------------------------------
 
+# 1. Unweighted cell counts: chronic x insurance x outcome (analysis subset only)
+d <- subset(des_cohort$variables, in_analysis)   # or model.frame(fit_int)
+with(d, table(INSURANCE_1, CHRONIC_1, FORGONE_YR2, useNA = "ifany"))
+
+# 2. Same cells, weighted
+svytable(~ INSURANCE_1 + CHRONIC_1 + FORGONE_YR2, des_cohort)
+
+# 3. Weighted outcome prevalence within each insurance x chronic cell
+svyby(~ FORGONE_YR2, ~ INSURANCE_1 + CHRONIC_1, des_cohort, svymean, na.rm = TRUE)
+
+# 4. Design degrees of freedom (survey CIs use t with these df)
+degf(des_cohort)
+length(unique(d$VARPSU)); length(unique(d$VARSTR))   # use your actual PSU/strata names
+
+
+d$PUBPRIV <- factor(ifelse(d$INSURANCE_1 == "Uninsured", NA, as.character(d$INSURANCE_1)))
 

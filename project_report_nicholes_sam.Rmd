@@ -20,6 +20,7 @@ library(tableone)
 library(survey)
 library(gtsummary)
 library(psych)
+library(flextable)
 
 
 # IMPORT -----------------------------------------------------------------------
@@ -218,8 +219,6 @@ attrition_check %>%
 
 ## Descriptive Summary
 
-
-
 ```{r table1, echo=FALSE, message=FALSE, warning=FALSE}
 # Variables shown in Table 1 (AGEFIRST replaces AGE_1, see note below)
 predictors <- c("AGEFIRST", "SEX_1", "RACEETH", "POVLEV_1",
@@ -262,17 +261,142 @@ tbl_one
 
 
 
-## Primary Model
+## Interaction Model
 
-## Interaction / Sensitivity Results
+```{r fit-int, results="hide", echo=FALSE, message=FALSE, warning=FALSE}
+model_int <- as.formula("FORGONE_YR2 ~ CHRONIC_1*INSURANCE_1 + AGE_1 + SEX_1 + RACEETH + CPSFAMSIZE_1 + POVLEV_1")
+
+fit_int <- svyglm(model_int, design = des_cohort, family = quasibinomial())
+```
+
+```{r tbl-int, echo=FALSE, message=FALSE, warning=FALSE}
+lbls <- list(
+  CHRONIC_1    ~ "Chronic condition",
+  INSURANCE_1  ~ "Insurance type",
+  AGE_1        ~ "Age",
+  SEX_1        ~ "Sex",
+  RACEETH      ~ "Race/ethnicity",
+  CPSFAMSIZE_1 ~ "CPS Family size",
+  POVLEV_1     ~ "Income to Poverty level"
+)
+
+tbl_int <- fit_int |>
+  tbl_regression(exponentiate = TRUE, label = lbls) |>
+  add_global_p() |>
+  add_n(location = "level") |>
+  bold_labels() |>
+  bold_p() |>
+  modify_table_body(
+    ~ .x |>
+      mutate(se_or = estimate * std.error) |>
+      relocate(se_or, .after = estimate)
+  ) |>
+  modify_column_unhide(se_or) |>
+  modify_header(estimate ~ "**OR**", se_or ~ "**SE**") |>
+  modify_fmt_fun(se_or ~ label_style_sigfig(digits = 2))
+
+tbl_int |> as_flex_table()
+```
+
+
+## Main Effects Model
+Since the interaction between having a chronic condition and type of insurance is not significant given this analytic context, the interaction was dropped from the model to allow interpretation of main effects of chronic condition and insurance type on forgone care.
+
+```{r, echo=FALSE, results="hide"}
+
+model_noint <- as.formula("FORGONE_YR2 ~ CHRONIC_1 + INSURANCE_1 + AGE_1 + SEX_1 + RACEETH + CPSFAMSIZE_1 + POVLEV_1")
+
+fit_noint <- svyglm(model_noint,
+                    design = des_cohort,
+                    family = quasibinomial())
+
+summary(fit_noint)
+
+fit_noint %>%
+  tbl_regression(exponentiate = TRUE) %>%
+  add_global_p() %>%
+  add_n(location = "level") %>% # Adds sample sizes per category
+  bold_p()
+
+```
+
+```{r, echo=FALSE}
+
+lbls <- list(
+  CHRONIC_1    ~ "Chronic condition",
+  INSURANCE_1  ~ "Insurance type",
+  AGE_1        ~ "Age",
+  SEX_1        ~ "Sex",
+  RACEETH      ~ "Race/ethnicity",
+  CPSFAMSIZE_1 ~ "CPS Family size",
+  POVLEV_1     ~ "Income to Poverty level"
+)
+
+tbl_noint <- fit_noint |>
+  tbl_regression(exponentiate = TRUE, label = lbls) |>
+  add_global_p() |>
+  add_n(location = "level") |>
+  bold_labels() |>
+  bold_p() |>
+  modify_table_body(
+    ~ .x |>
+      mutate(se_or = estimate * std.error) |>
+      relocate(se_or, .after = estimate)
+  ) |>
+  modify_column_unhide(se_or) |>
+  modify_header(estimate ~ "**OR**", se_or ~ "**SE**") |>
+  modify_fmt_fun(se_or ~ label_style_sigfig(digits = 2))
+
+tbl_noint |> as_flex_table()
+
+```
+
+
+
 
 # Limitations and Interpretation
+
+```{r, echo=FALSE}
+d <- subset(des_cohort$variables, in_analysis)
+
+cell_counts <- d |>
+  count(INSURANCE_1, CHRONIC_1, FORGONE_YR2) |>
+  arrange(INSURANCE_1, CHRONIC_1, FORGONE_YR2) |>       # keep factor order first
+  mutate(
+    INSURANCE_1 = coalesce(as.character(INSURANCE_1), "Missing"),
+    CHRONIC_1   = coalesce(as.character(CHRONIC_1),   "Missing"),
+    FORGONE_YR2 = coalesce(as.character(FORGONE_YR2), "Missing")
+  ) |>
+  pivot_wider(names_from = FORGONE_YR2, values_from = n, values_fill = 0) |>
+  mutate(
+    Total = rowSums(across(any_of(c("No", "Yes", "Missing")))),
+    `% forgone care (observed)` = round(100 * Yes / (Yes + No), 1)
+  ) |>
+  select(INSURANCE_1, CHRONIC_1, any_of(c("No", "Yes", "Missing")),
+         Total, `% forgone care (observed)`)
+
+cell_counts |>
+  flextable() |>
+  set_header_labels(
+    INSURANCE_1 = "Insurance",
+    CHRONIC_1   = "Chronic condition",
+    No = "No", Yes = "Yes", Missing = "Missing"
+  ) |>
+  add_header_row(values = c("", "", "Forgone care, year 2 (n)", "", ""),
+                 colwidths = c(1, 1, 3, 1, 1)) |>
+  merge_v(j = "INSURANCE_1") |>
+  valign(j = "INSURANCE_1", valign = "top") |>
+  autofit()
+```
+```
+
+
 
 ## What the Results Support
 
 ## What the Results Do Not Support
 
-### AI Disclosure
-Sonnet 5.5 from Anthropic's Claude was used mainly in two fold: to generate code, for instance to do data pivots and transformations; and to make sense of the MEPS survey design and data structures. MEPS documentations was downloaded and then uploaded to Claude's Context to reference and inquires. 
+## AI Disclosure
+Sonnet 5.5 from Anthropic's Claude was used mainly in two fold: to generate code, for example, to do data recoding and transformations; and to make sense of the MEPS survey design and data structures. MEPS documentations was downloaded from the IPUMS website and then uploaded to Claude's Context for reference and inquires. 
 
 

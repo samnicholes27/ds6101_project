@@ -9,11 +9,14 @@ library(survey)
 library(gtsummary)
 library(psych)
 
+# SET SEED ---------------------------------------------------------------------
+set.seed(2727)
+
 
 # IMPORT #######################################################################
 # Imports a wide format version of the data with one person having multiple rows
 
-meps_wide <- read_csv("00_data/raw/meps_00015.csv", show_col_types = FALSE)
+meps_wide <- read_csv("meps_00015.csv", show_col_types = FALSE)
 names(meps_wide)
 
 length(unique(meps_wide$MEPSID))
@@ -26,8 +29,9 @@ length(unique(meps_wide$MEPSID))
 #   5) Recode main independent variables for insurance and chronic conditions
 #   6) Recode other covariates
 #   7) Identify survey design variables and create survey object for svy() functions
-#   8) Calculate attrition
-
+#     7b) Train and test data split
+#   8) Build design objects: full cohort, training data, testing data
+#   9) Calculate attrition
 
 
 
@@ -59,7 +63,7 @@ stopifnot(nrow(meps_person) == n_distinct(w$MEPSID))      # one row per person
 count(meps_person, PANEL, obs_pattern) # Complete panels, 2 years of follow-up
 
 
-# 3) IDENTIFY THE ANALYTIC SUBSET --------------------------------------------------
+# 3) IDENTIFY THE ANALYTIC SUBSET ----------------------------------------------
 # Builds a data set for survey design analysis
 # Analytic cohort is identified by column: in_cohort
 meps_all <- meps_person %>%
@@ -81,7 +85,7 @@ meps_all %>% filter(in_cohort) %>% count(obs_pattern)
 meps_all %>% filter(in_cohort, !has_yr1) %>% count(AGEFIRST)
 
 # Export processed data set of all participants
-saveRDS(meps_all, "00_data/processed/meps_all.rds")
+saveRDS(meps_all, "meps_all.rds")
 
 # 4) CREATE OUTCOME VARIABLE ---------------------------------------------------
 
@@ -223,6 +227,42 @@ table(meps_all$in_analysis)
 meps_all %>% filter(in_cohort) %>% summarise(n_cohort = n(), n_zero_wt = sum(WEIGHT == 0))
 
 
+# 7b) TRAIN / TEST SPLIT (by household) ----------------------------------------
+# Siblings share a household, so whole households go to one side.
+# Stratified on whether the household has any year-2 forgone-care event.
+
+meps_all <- meps_all %>%
+  mutate(
+    HH_RAW = coalesce(DUID),          # adjust names to your grep result
+    HH_ID  = paste(PANEL, HH_RAW, sep = "_")    # panel prefix guards against repeated IDs
+  )
+stopifnot(!anyNA(meps_all$HH_RAW))
+
+
+split_tbl <- meps_all %>%
+  filter(in_cohort) %>%
+  group_by(HH_ID) %>%
+  summarise(any_event = any(FORGONE_YR2 == "Yes", na.rm = TRUE), .groups = "drop") %>%
+  group_by(any_event) %>%
+  mutate(SPLIT = if_else(sample(n()) <= round(0.70 * n()), "train", "test")) %>%
+  ungroup()
+
+saveRDS(split_tbl, "split_tbl.rds")              # so the exact split can be reloaded
+
+meps_all <- meps_all %>%
+  left_join(select(split_tbl, HH_ID, SPLIT), by = "HH_ID") %>%
+  mutate(
+    in_train = in_analysis & SPLIT %in% "train",
+    in_test  = in_analysis & SPLIT %in% "test"
+  )
+
+# Checks
+meps_all %>% filter(in_analysis) %>% count(SPLIT)                # about 70/30
+meps_all %>% filter(in_analysis) %>% count(SPLIT, FORGONE_YR2)   # events on each side
+meps_all %>% filter(in_analysis) %>% group_by(HH_ID) %>%
+  summarise(k = n_distinct(SPLIT)) %>% count(k)                  # k should be 1 for every household
+
+
 # 8) BUILD THE DESIGN OBJECT ON EVERYONE, THEN SUBSET --------------------------
 # des_cohort is the analytic dataset
 
@@ -239,7 +279,13 @@ des <- svydesign(
 
 des_cohort <- subset(des, in_analysis) # Subset for children/teens
 
-saveRDS(des_cohort, "00_data/processed/des_cohort.rds") # Save analytic data set
+des_train <- subset(des, in_train)
+des_test  <- subset(des, in_test)
+
+saveRDS(des_train, "des_train.rds")
+saveRDS(des_test,  "des_test.rds")
+
+saveRDS(des_cohort, "des_cohort.rds") # Save analytic data set
 
 length(des_cohort$variables$MEPSID)
 
@@ -262,7 +308,7 @@ des_all_y1 <- svydesign(ids = ~PSUPLD, strata = ~STRATAPLD, weights = ~WEIGHT_Y1
 des_base <- subset(des_all_y1, in_baseline)   # includes the lost children
 length(des_base$variables$MEPSID)
 
-saveRDS(des_base, "00_data/processed/des_base.rds")
+saveRDS(des_base, "des_base.rds")
 
 
 # 9) ATTRITION CHECK -----------------------------------------------------------
@@ -294,7 +340,9 @@ attr_tab <- CreateTableOne(
   factorVars = c("CHRONIC_1", "INSURANCE_1", "FORGONE_YR1")
 )
 
+
 print(attr_tab, smd = TRUE, test = FALSE)   # SMDs, no p-values
+
 
 # Overall attrition among children observed in year 1
 attr_all <- meps_all %>%
@@ -316,7 +364,7 @@ attr_panel <- meps_all %>%
     attrition = round(100 * mean(!has_yr2), 1)
   )
 
-
+# Characteristics of those dropped from analysis -------------------------------
 retained <- meps_all %>% filter(in_cohort, has_yr1, has_yr2)
 nrow(retained)                                   # expect 5792
 

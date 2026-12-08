@@ -130,11 +130,11 @@ meps_all <- meps_all %>%
       levels = c("0", "1"),
       labels = c("No condition", "Chronic condition")),
     INSURANCE_1 = factor(
-      case_when(COVERTYPE_1 == 1 ~ "2",     # private
+      case_when(COVERTYPE_1 == 1 ~ "0",     # private
                 COVERTYPE_1 == 2 ~ "1",     # public
-                COVERTYPE_1 == 4 ~ "0"),    # uninsured
+                COVERTYPE_1 == 4 ~ "2"),    # uninsured
       levels = c("0", "1", "2"),
-      labels = c("Uninsured", "Public", "Private"))
+      labels = c("Private", "Public", "Uninsured"))
   )
 
 # Checks: only the expected raw codes in the cohort, and the recode matches
@@ -364,35 +364,6 @@ attr_panel <- meps_all %>%
     attrition = round(100 * mean(!has_yr2), 1)
   )
 
-# Characteristics of those dropped from analysis -------------------------------
-retained <- meps_all %>% filter(in_cohort, has_yr1, has_yr2)
-nrow(retained)                                   # expect 5792
-
-# who is in the design vs. not
-retained <- retained %>% mutate(in_design = MEPSID %in% des_cohort$variables$MEPSID)
-table(retained$in_design)                        # expect 5666 / 126
-
-# profile the 126
-dropped <- retained %>% filter(!in_design)
-summary(dropped$PERWEIGHT_1)                       # zeros/NA?
-dropped %>% summarise(across(c(<your outcome>, <predictors>, <covariates>, PSU, STRATA),
-                             ~ sum(is.na(.))))
-
-
-# 1. find the weight/design columns in your data
-grep("weight|wt|psu|strata", names(meps_all), ignore.case = TRUE, value = TRUE)
-
-# 2. NA counts for every column, dropped vs. kept
-na_profile <- retained %>%
-  group_by(in_design) %>%
-  summarise(across(everything(), ~ sum(is.na(.x))), .groups = "drop") %>%
-  tidyr::pivot_longer(-in_design, names_to = "var", values_to = "n_na") %>%
-  tidyr::pivot_wider(names_from = in_design, values_from = n_na,
-                     names_prefix = "in_design_") %>%
-  filter(in_design_FALSE > 0) %>%
-  arrange(desc(in_design_FALSE))
-
-na_profile
 
 
 

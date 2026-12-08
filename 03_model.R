@@ -1,16 +1,68 @@
 
 
-# MODEL SEPCIFICATION ##########################################################
+# MODEL SPECIFICATION ##########################################################
 
-# Two models, with and without interaction
+model_insurance <- as.formula("FORGONE_YR2 ~ INSURANCE_1")
+model_chronic <- as.formula("FORGONE_YR2 ~ CHRONIC_1")
+model_cint <- as.formula("FORGONE_YR2 ~ CHRONIC_1*INSURANCE_1")
 model_int <- as.formula("FORGONE_YR2 ~ CHRONIC_1*INSURANCE_1 + AGE_1 + SEX_1 + RACEETH + CPSFAMSIZE_1 + POVLEV_1")
 model_noint <- as.formula("FORGONE_YR2 ~ CHRONIC_1 + INSURANCE_1 + AGE_1 + SEX_1 + RACEETH + CPSFAMSIZE_1 + POVLEV_1")
 
 
 
+
+
+# MODEL FITTING ################################################################
+
+# Crude Models -----------------------------------------------------------------
+
+# Insurance
+fit_insurance <- svyglm(model_insurance,
+                        design = des_train,
+                        family = quasibinomial())
+
+summary(fit_insurance)
+
+
+# Chronic Condition
+fit_chronic <- svyglm(model_chronic,
+                      design = des_train,
+                      family = quasibinomial())
+
+summary(fit_chronic)
+
+
+# Interaction
+fit_cint <- svyglm(model_cint,
+                   design = des_train,
+                   family = quasibinomial())
+
+summary(fit_cint)
+
+
+
+
+# Training Model ---------------------------------------------------------------
+
+# Fit Model
+fit_train <- svyglm(model_int,
+                    design = des_train,
+                    family = quasibinomial())
+
+summary(fit_train)
+
+# Check VIF
+fit_u <- glm(formula(model_int), data = des_train, family = binomial)
+car::vif(fit_u)   # watch for GVIF^(1/(2*df)) > ~2
+
+
+
+
+
 fit_int <- svyglm(model_int,
-       design = des_cohort,
-       family = quasibinomial())
+                  design = des_cohort,
+                  family = quasibinomial())
+
 
 fit_noint <- svyglm(model_noint,
                     design = des_cohort,

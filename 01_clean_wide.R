@@ -8,6 +8,7 @@ library(tableone)
 library(survey)
 library(gtsummary)
 library(psych)
+library(WeightedROC)
 
 # SET SEED ---------------------------------------------------------------------
 set.seed(2727)
@@ -84,8 +85,6 @@ meps_all %>% filter(in_cohort) %>% count(obs_pattern)
 # Check for newborns: AGEFIRST = 0, n = 0 with no first year
 meps_all %>% filter(in_cohort, !has_yr1) %>% count(AGEFIRST)
 
-# Export processed data set of all participants
-saveRDS(meps_all, "meps_all.rds")
 
 # 4) CREATE OUTCOME VARIABLE ---------------------------------------------------
 
@@ -309,7 +308,8 @@ des_base <- subset(des_all_y1, in_baseline)   # includes the lost children
 length(des_base$variables$MEPSID)
 
 saveRDS(des_base, "des_base.rds")
-
+# Export processed data set of all participants
+saveRDS(meps_all, "meps_all.rds")
 
 # 9) ATTRITION CHECK -----------------------------------------------------------
 # Do children lost after year 1 differ from those with a full two years?

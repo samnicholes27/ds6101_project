@@ -22,6 +22,9 @@ library(survey)
 library(gtsummary)
 library(psych)
 library(flextable)
+library(kableExtra)
+library(knitr)
+
 
 # IMPORT -----------------------------------------------------------------------
 meps_all   <- readRDS("meps_all.rds")
@@ -287,7 +290,7 @@ Survey-weighted logistic regression was performed with svyglm() from the R surve
 
 
 ## Variable Selection and Definitions
-In order to assess a temporal relationship between predictors and the outcome, the predictors were taken from the first year of observation and the outcome from the second year of observation. The outcome was constructed of 6 variables that asked about various aspects of either delaying or forgoing care or healthcare costs over the 12 months prior to being interviewed (Table 4). The main predictors of interest are having any chronic health condition (yes, no) and type of health insurance during the first year of observation (public, private, uninsured). The interaction between a chronic health condition and insurance type is of interest to see if and how forgone care changes across levels of each, respectively. Age, sex, and race/ethnicity were selected to control for potential confounding. Family size as defined by the Current Population Survey (CPS), and the ratio of total family income to the federal poverty level were selected as they are not only indicators of socioeconomic context, but income relative to poverty level influences choice of and access to health insurance.
+In order to assess a temporal relationship between predictors and the outcome, the predictors were taken from the first year of observation and the outcome from the second year of observation. The outcome was constructed of six variables that asked about various aspects of either delaying or forgoing care or healthcare costs over the 12 months prior to being interviewed (Table 4). The main predictors of interest are having any chronic health condition (yes, no) and type of health insurance during the first year of observation (public, private, uninsured). The interaction between a chronic health condition and insurance type is of interest to see if and how forgone care changes across levels of each, respectively. Age, sex, and race/ethnicity were selected to control for potential confounding. Family size as defined by the Current Population Survey (CPS), and the ratio of total family income to the federal poverty level were selected as they are not only indicators of socioeconomic context, but income relative to poverty level influences choice of and access to health insurance.
 
 Table: Table 4: Descriptions and definitions of variables used in construction of models.
 
@@ -476,6 +479,31 @@ cell_counts_tbl |>
 ```
 
 
+```{r outcome_composite_ref, echo=FALSE}
+final_num <- readRDS("forgone_components_numeric.rds")
+fmt   <- function(x) sprintf("%.1f", x)
+comp  <- final_num[final_num$Measure != "Forgone care (year 2)", ]
+outc  <- final_num[final_num$Measure == "Forgone care (year 2)", ]
+n_tot <- outc$yes_n + outc$no_n + outc$miss_n
+lo_i  <- which.min(comp$pct)
+hi_i  <- which.max(comp$pct)
+```
+
+Table 7 presents the six variables that make up forgone care in year two of observation (N = `r format(n_tot, big.mark = ",")` children). Counts are unweighted. Weighted percentages are survey-weighted estimates of the proportion answering "Yes" (95% confidence interval), calculated among children with a valid response to each item. Children with missing or nonvalid response were excluded from the percentage. Among the six components, the weighted proportion answering "Yes" ranged from `r fmt(comp$pct[lo_i])`% (`r tolower(comp$Measure[lo_i])`) to `r fmt(comp$pct[hi_i])`% (`r tolower(comp$Measure[hi_i])`). The composite outcome had `r outc$yes_n` "Yes" responses (weighted `r fmt(outc$pct)`%, 95% CI `r fmt(outc$lo)`–`r fmt(outc$hi)`).
+
+
+```{r outcome_composite_table, echo=FALSE}
+
+final_tbl <- readRDS("forgone_components_table.rds")
+
+knitr::kable(final_tbl,
+             align = c("l", rep("r", 4)),
+             caption = "Table 7: Components of the forgone-care outcome (Year 2)")
+
+```
+
+
+
 
 
 
@@ -502,6 +530,31 @@ model_noint <- as.formula("FORGONE_YR2 ~ CHRONIC_1 + INSURANCE_1 + AGE_1 + SEX_1
 
 
 ### Modeling Decisions
+
+```{r load-balance, include=FALSE}
+bal <- readRDS("output/tables/split_balance.rds")
+```
+
+```{r load-counts, include=FALSE}
+bal <- readRDS("output/tables/split_balance.rds")
+
+n_train <- bal$counts$children[bal$counts$SPLIT == "Training"]
+n_test  <- bal$counts$children[bal$counts$SPLIT == "Testing"]
+```
+
+
+The analytic cohort was divided into a training set and a testing set at the household level. Households were randomly assigned to one set (using a fixed random seed of 2727 for reproducibility), and all children from the same household were kept together in the same set. This prevents siblings, who share household-level characteristics, from appearing on both sides of the split and carrying information from the training data into the testing data. The final training set contained `r format(n_train, big.mark = ",")` children and the testing set contained `r format(n_test, big.mark = ",")` children.
+
+To check that the split produced comparable groups, I compared the training and testing sets on the model predictors, covariates, and outcome using standardized mean differences (SMDs), without significance tests, since differences between randomly assigned groups arise by chance. An SMD below 0.10 was taken to indicate good balance, and the two sets met this threshold for first-year chronic condition status, first-year insurance type, age, sex, and forgone care in both years. Race/ethnicity was marginally above the threshold. However, this is consistent with chance variation in a random split, so overall the split appears to have produced training and testing sets with comparable profiles.
+
+
+```{r table4, echo=FALSE}
+knitr::kable(
+  bal$unweighted,
+  caption = "Characteristics by training/testing split (unweighted). Values are mean (SD) or n (%). SMD = standardized mean difference; < 0.10 indicates good balance.",
+  align   = c("l", "l", "r", "r", "r", "r")
+)
+```
 
 ### Training Models
 ```{r models_crude, include=FALSE}
@@ -650,6 +703,32 @@ prev[2] # Yes
 ```
 
 
+```{r model-comp-table, echo=FALSE, message=FALSE, warning=FALSE}
+library(knitr)
+library(kableExtra)
+
+tab <- readRDS("model_comp.rds")
+
+# Readable labels (same order as the saved table)
+tab$Metric <- c(
+  "AIC", "Null deviance", "Residual deviance", "Deviance explained",
+  "Test log loss", "Sensitivity (recall, Yes)", "PPV (precision, Yes)",
+  "Specificity (recall, No)", "NPV (precision, No)"
+)
+
+# AIC and deviances to 1 decimal, everything else to 3
+fmt <- function(x, d) formatC(x, format = "f", digits = d, big.mark = ",")
+digits_by_row <- c(1, 1, 1, 3, 3, 3, 3, 3, 3)
+tab[-1] <- lapply(tab[-1], function(col) mapply(fmt, as.numeric(col), digits_by_row))
+
+tab |>
+  kable(
+    col.names = c("Metric", "Interaction", "Main effects"),
+    align     = c("l", "r", "r"),
+    caption   = "Model performance: interaction vs. main effects"
+  ) |>
+  kable_styling(full_width = TRUE)
+```
 
 
 # Limitations and Interpretation

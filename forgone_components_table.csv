@@ -1,0 +1,8 @@
+"Measure","Yes (n)","No (n)","Missing/other (n)","Weighted % Yes"
+"Medical care delayed due to cost",109,5540,17,"2.0 (1.4–2.5)"
+"Needed but couldn't afford medical care",40,5612,14,"0.7 (0.5–1.0)"
+"Needed but couldn't afford prescriptions",16,5638,12,"0.3 (0.1–0.5)"
+"Dental care delayed due to cost",189,5460,17,"3.5 (2.8–4.2)"
+"Needed but couldn't afford dental care",112,5543,11,"2.1 (1.6–2.7)"
+"Prescription delayed due to cost",29,5626,11,"0.5 (0.3–0.7)"
+"FORGONE_YR2 (any of the above)",284,5359,23,"5.2 (4.4–6.1)"

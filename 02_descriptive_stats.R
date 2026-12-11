@@ -1,13 +1,13 @@
 
 
-# VARIABLES --------------------------------------------------------------------
+# VARIABLES ####################################################################
 covariates <- c("AGE_1", "SEX_1", "RACEETH", "POVLEV_1", "CPSFAMSIZE_1") # Control for confounding
 independent_vars <- c("CHRONIC_1", "INSURANCE_1") # Model will include interaction
 predictors <- c(independent_vars, covariates)
 
 
 
-# UNIVARIATE -------------------------------------------------------------------
+# UNIVARIATE ###################################################################
 
 length(unique(des_train$variables$DUID)) # Households in training set
 
@@ -60,15 +60,117 @@ table(des_cohort$variables$YBARDENTAL_2)
 table(des_cohort$variables$DELAYRXCST_2)
 
 
+
+# Descriptive table showing composites of FORGONE_YR2
+
+
+# ---- 1. Setup ---------------------------------------------------------
+items <- c(
+  DELAYCOST_2  = "Medical care delayed due to cost",
+  YBARCARE_2   = "Needed but couldn't afford medical care",
+  YBARMEDS_2   = "Needed but couldn't afford prescriptions",
+  DELAYDTCST_2 = "Dental care delayed due to cost",
+  YBARDENTAL_2 = "Needed but couldn't afford dental care",
+  DELAYRXCST_2 = "Prescription delayed due to cost"
+)
+
+# IPUMS MEPS coding: 1 = No, 2 = Yes (confirmed by your component counts)
+yes_code <- 2
+no_code  <- 1
+
+# ---- 2. Build the composite from the six components --------------------
+# Any Yes = 1; all six No = 0; anything else = NA.
+# Stored as FORGONE_ANY so it can't collide with an existing FORGONE_YR2 column.
+dat <- des_cohort$variables
+
+yes_mat <- sapply(names(items), function(v) dat[[v]] == yes_code)
+no_mat  <- sapply(names(items), function(v) dat[[v]] == no_code)
+
+any_yes <- rowSums(yes_mat, na.rm = TRUE) > 0
+all_no  <- rowSums(no_mat,  na.rm = TRUE) == length(items)
+
+des_cohort <- update(des_cohort,
+                     FORGONE_ANY = ifelse(any_yes, 1, ifelse(all_no, 0, NA)))
+
+# ---- 3. One row per variable: n, weighted % Yes (95% CI) ---------------
+summarize_item <- function(var, label, yes, no) {
+  x <- des_cohort$variables[[var]]   # always read from the current design
+  
+  d <- update(des_cohort,
+              ind = ifelse(x == yes, 1, ifelse(x == no, 0, NA)))
+  est <- svymean(~ind, d, na.rm = TRUE)
+  ci  <- confint(est)
+  
+  tibble(
+    Measure             = label,
+    `Yes (n)`           = sum(x == yes, na.rm = TRUE),
+    `No (n)`            = sum(x == no,  na.rm = TRUE),
+    `Missing/other (n)` = sum(!(x %in% c(yes, no))),
+    `Weighted % Yes`    = sprintf("%.1f (%.1f–%.1f)",
+                                  100 * coef(est), 100 * ci[1], 100 * ci[2])
+  )
+}
+
+component_tbl <- imap_dfr(items, ~ summarize_item(.y, .x, yes_code, no_code))
+
+composite_row <- summarize_item("FORGONE_ANY",
+                                "Forgone care (year 2)", 1, 0)
+
+# ---- 4. Assemble once, guard against duplicates -------------------------
+final_tbl <- bind_rows(component_tbl, composite_row) |> distinct()
+stopifnot(nrow(final_tbl) == length(items) + 1)
+
+kable(final_tbl, align = c("l", rep("r", 4)),
+      caption = "Components of the forgone-care outcome (Year 2)")
+
+# ---- 5. Export for the .Rmd --------------------------------------------
+saveRDS(final_tbl, "forgone_components_table.rds")
+write.csv(final_tbl, "forgone_components_table.csv", row.names = FALSE)
+
+# ---- 6. Optional: how many components each child endorsed ---------------
+dat   <- des_cohort$variables
+n_yes <- rowSums(sapply(names(items), function(v) dat[[v]] == yes_code), na.rm = TRUE)
+
+overlap_tbl <- as.data.frame(table(`Components endorsed` = n_yes)) |>
+  mutate(`%` = sprintf("%.1f", 100 * Freq / sum(Freq)))
+
+kable(overlap_tbl,
+      col.names = c("Components endorsed (0–6)", "n", "%"),
+      caption = "Overlap among components (unweighted)")
+
+# ---- 7. Sanity check against your original FORGONE_YR2 column -----------
+if ("FORGONE_YR2" %in% names(dat)) {
+  print(class(dat$FORGONE_YR2))
+  print(table(orig = dat$FORGONE_YR2, rebuilt = dat$FORGONE_ANY, useNA = "ifany"))
+}
+
+
+# Inline references to table -------------------
+num_item <- function(var, label, yes, no) {
+  x <- des_cohort$variables[[var]]
+  d <- update(des_cohort, ind = ifelse(x == yes, 1, ifelse(x == no, 0, NA)))
+  est <- svymean(~ind, d, na.rm = TRUE)
+  ci  <- confint(est)
+  tibble(Measure = label,
+         yes_n = sum(x == yes, na.rm = TRUE),
+         no_n  = sum(x == no,  na.rm = TRUE),
+         miss_n = sum(!(x %in% c(yes, no))),
+         pct = 100 * coef(est), lo = 100 * ci[1], hi = 100 * ci[2])
+}
+
+final_num <- bind_rows(
+  imap_dfr(items, ~ num_item(.y, .x, yes_code, no_code)),
+  num_item("FORGONE_ANY", "Forgone care (year 2)", 1, 0)
+)
+
+saveRDS(final_num, "forgone_components_numeric.rds")
+
+
+
 table(des_cohort$variables$CHRONIC_1, des_cohort$variables$INSURANCE_1)
 
-"""
-make the table of children and 
-events in each condition-by-insurance cell. If the uninsured cells hold a handful of events, say so: a wide interval 
-on the interaction is a finding, not a failure.
-"""
 
-# BIVARIATE BY FORGONE_YR2 -----------------------------------------------------
+# BIVARIATE BY FORGONE_YR2 #####################################################
 
 dat <- des_cohort$variables
 grp <- dat$FORGONE_YR2
@@ -149,7 +251,7 @@ for (v in c("DELAYCOST_2", "YBARCARE_2", "YBARMEDS_2",
 }
 # (FORGONE_YR2 itself is the stratifier, so its univariate table is dropped here.)
 
-# TABLE 1 ----------------------------------------------------------------------
+# TABLE 1 ######################################################################
 
 # Safety check: stop if any name is missing from the design
 missing_vars <- setdiff(predictors, names(des_cohort$variables))
@@ -195,13 +297,23 @@ table1 <- tbl_merge(
 table1
 
 
-
 # TRAIN AND TESTING DATA SET BALANCE -------------------------------------------
 
 outcome    <- "FORGONE_YR2"
 predictors <- c("CHRONIC_1", "INSURANCE_1")
 covariates <- c("AGEFIRST", "SEX_1", "RACEETH", "FORGONE_YR1")
 model_vars <- c(predictors, covariates, outcome)
+
+# Adjust wording to match your codebook
+var_labels <- c(
+  CHRONIC_1   = "Chronic condition, Year 1",
+  INSURANCE_1 = "Insurance type, Year 1",
+  AGEFIRST    = "Age at first observed year",
+  SEX_1       = "Sex",
+  RACEETH     = "Race/ethnicity",
+  FORGONE_YR1 = "Forgone care, Year 1",
+  FORGONE_YR2 = "Forgone care, Year 2 (outcome)"
+)
 
 bal_data <- meps_all %>%
   filter(in_analysis) %>%
@@ -210,25 +322,46 @@ bal_data <- meps_all %>%
 
 bal_fac <- model_vars[sapply(bal_data[model_vars],
                              function(x) is.factor(x) || is.character(x))]
+setdiff(model_vars, bal_fac)   # should list only AGEFIRST; anything else is being treated as continuous
+
+# Leakage check: no household on both sides of the split
+stopifnot(
+  bal_data %>% group_by(HH_ID) %>%
+    summarise(k = n_distinct(SPLIT)) %>% pull(k) %>% max() == 1
+)
+
+# Helper: tableone -> clean, labeled data frame
+tidy_tab1 <- function(tab, ...) {
+  m <- print(tab, smd = TRUE, test = FALSE, showAllLevels = TRUE,
+             printToggle = FALSE, noSpaces = TRUE, ...)
+  rn     <- rownames(m)
+  var    <- sub(" .*$", "", rn)        # variable name
+  suffix <- sub("^[^ ]*", "", rn)      # " (mean (SD))" or " (%)"
+  lab    <- ifelse(var %in% names(var_labels),
+                   paste0(unname(var_labels[var]), suffix), rn)
+  out <- data.frame(Characteristic = lab, m, row.names = NULL, check.names = FALSE)
+  names(out)[names(out) == "level"] <- "Level"
+  out$Characteristic[out$Characteristic == "n"] <- "N"
+  out
+}
 
 # Unweighted: is the split itself balanced?
 bal_tab <- CreateTableOne(vars = model_vars, strata = "SPLIT",
                           data = bal_data, factorVars = bal_fac)
-print(bal_tab, smd = TRUE, test = FALSE, showAllLevels = TRUE, missing = TRUE)
-
-# Same table as a data frame for knitr/gt
-bal_df <- print(bal_tab, smd = TRUE, test = FALSE, showAllLevels = TRUE,
-                missing = TRUE, printToggle = FALSE) %>%
-  as.data.frame() %>% tibble::rownames_to_column("Characteristic")
-knitr::kable(bal_df, caption = "Table 4: Characteristics by training/testing split")
+bal_df  <- tidy_tab1(bal_tab, missing = TRUE)
+knitr::kable(
+  bal_df,
+  caption = "Table 4: Characteristics by training/testing split (unweighted). Values are mean (SD) or n (%). SMD = standardized mean difference; < 0.10 indicates good balance."
+)
 
 # Household and event counts per side
 bal_data %>%
   group_by(SPLIT) %>%
-  summarise(children   = n(),
-            households = n_distinct(HH_ID),
-            events_yr2 = sum(FORGONE_YR2 == "Yes", na.rm = TRUE),
-            pct_events = round(100 * mean(FORGONE_YR2 == "Yes", na.rm = TRUE), 1))
+  summarise(children           = n(),
+            households         = n_distinct(HH_ID),
+            outcome_nonmissing = sum(!is.na(FORGONE_YR2)),
+            events_yr2         = sum(FORGONE_YR2 == "Yes", na.rm = TRUE),
+            pct_events         = round(100 * events_yr2 / outcome_nonmissing, 1))
 
 # Survey-weighted version (weighted SMDs)
 des_bal <- update(des_cohort,
@@ -236,7 +369,31 @@ des_bal <- update(des_cohort,
                                  labels = c("Training", "Testing")))
 svy_bal <- svyCreateTableOne(vars = model_vars, strata = "SPLIT",
                              data = des_bal, factorVars = bal_fac)
-print(svy_bal, smd = TRUE, test = FALSE, showAllLevels = TRUE)
+svy_df  <- tidy_tab1(svy_bal)
+svy_df$Characteristic[svy_df$Characteristic == "N"] <- "Weighted N"
+knitr::kable(
+  svy_df,
+  caption = "Table XX: Characteristics by training/testing split (survey-weighted). N is the weighted population estimate."
+)
+
+# EXPORT TABLES FOR RMD ---------------------------------------------------------
+
+# Capture the counts summary as an object (it was only printing before)
+bal_counts <- bal_data %>%
+  group_by(SPLIT) %>%
+  summarise(children           = n(),
+            households         = n_distinct(HH_ID),
+            outcome_nonmissing = sum(!is.na(FORGONE_YR2)),
+            events_yr2         = sum(FORGONE_YR2 == "Yes", na.rm = TRUE),
+            pct_events         = round(100 * events_yr2 / outcome_nonmissing, 1))
+
+dir.create("output/tables", recursive = TRUE, showWarnings = FALSE)
+
+# RDS keeps column types exactly; CSV is readable anywhere
+saveRDS(list(unweighted = bal_df, weighted = svy_df, counts = bal_counts),
+        "output/tables/split_balance.rds")
+
+
 
 
 # ------------------------------------------------------------------------------
@@ -281,7 +438,6 @@ head(des_cohort$variables$POVLEV_1, 20)
 
 
 
-summary()
 
 svytable(~SEX, des_cohort)
 

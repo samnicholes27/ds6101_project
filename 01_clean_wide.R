@@ -9,6 +9,7 @@ library(survey)
 library(gtsummary)
 library(psych)
 library(WeightedROC)
+library(kableExtra)
 
 # SET SEED ---------------------------------------------------------------------
 set.seed(2727)

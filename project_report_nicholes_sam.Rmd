@@ -283,7 +283,7 @@ attrition_check %>%
 
 
 # Methods
-Survey-weighted logistic regression was performed with svyglm() from the R survey package, using a quasibinomial family and a design object that carries the MEPS strata, primary sampling unit and person-level weights created using the survey package. This way, standard errors reflect the clustered, unequal-probability sampling design. The outcome was forgone healthcare in the second year of observation. The predictors were first-year chronic health conditions and first-year health insurance type, with their interaction. Models were adjusted for age, sex, race/ethnicity, CPS family size and income to poverty level. **Using the ~70% training set of households, I first fit unadjusted single-predictor models, then full models with and without the interaction term, I then fit final, fully adjusted models, with and without the interaction term, using the testing set of ~30% households and tested the interaction with a design-based Wald test (regTermTest()).**
+Survey-weighted logistic regression was performed with svyglm() from the R survey package, using a quasibinomial family and a design object that carries the MEPS strata, primary sampling unit and person-level weights created using the survey package. This way, standard errors reflect the clustered, unequal-probability sampling design. The outcome was forgone healthcare in the second year of observation. The predictors were first-year chronic health conditions and first-year health insurance type, with their interaction. Models were adjusted for age, sex, race/ethnicity, CPS family size and income to poverty level. Using the ~70% training set of households, I first fit unadjusted single-predictor models, then full models with and without the interaction term, I then fit final, fully adjusted models, with and without the interaction term, using the testing set of ~30% households and tested the interaction with a design-based Wald test (regTermTest()).
 
 
 ## Variable Selection and Definitions
@@ -293,27 +293,24 @@ Table: Table 4: Descriptions and definitions of variables used in construction o
 
 | Variable | Type | Definition |
 |:---------|:-----|:-----------|
-| **FORGONE_YR2** | Boolean 1 = Yes, 0 = No | **Outcome**. Composite of 6 variables (DELAYCOST, YBARCARE, YBARDENTAL, YBARMEDS, DELAYDTCST, DELAYRXCST) to indicate if a participant experienced forgone care in the 12 months prior to being interviewed. |
+| **Forgone Care** | Boolean 1 = Yes, 0 = No | **Outcome**. Composite of 6 variables (DELAYCOST, YBARCARE, YBARDENTAL, YBARMEDS, DELAYDTCST, DELAYRXCST) to indicate if a participant experienced forgone care in the 12 months prior to being interviewed. |
 | *DELAYCOST* | Categorical | Medical care delayed due to cost, past 12 months. |
 | *YBARCARE* | Categorical | Needed but couldn't afford medical care, past 12 months. |
 | *YBARDENTAL* | Categorical | Needed but couldn't afford dental care, past 12 months. |
 | *YBARMEDS* | Categorical | Needed but couldn't afford prescription medicines, past 12 months. |
 | *DELAYDTCST* | Categorical | Dental care delayed due to cost, past 12 months. |
 | *DELAYRXCST* | Categorical | Delayed getting prescription medicine due to cost, past 12 months. |
-| **CHRONIC_1** | Boolean 1 = Yes, 0 = No | **Interaction term**. Recoded from CHSPECND which identifies children (ages 0 -17) with special health care needs. A child is determined to have a special health care need if they responded to at least one of an inital set of 5 questions that ask about concurrent need or use of medication, or deemed to require more care or therapy exceeding that of their peers. |
-| **INSURANCE_1** | Categorical, 0 = Uninsured, 1 = Public Insurance, 2 = Private Insurance | **Interaction term**. Recoded from COVERTYPE which includes three mutually exclusive categories. Persons with more than one type of health insurance coverage were assigned to the first appropriate category of insurance used by participant. |
-| **AGE_1** | Continuous | **Covariate**. Age of participant (years) at start of observation. |
-| **SEX_1** | Boolean 1 = Female, 0 = Male | **Covariate**. Biological sex of participant. |
-| **RACEETH** | Categorical | **Covariate**. Race/ethnicity of participant. |
-| **CPSFAMSIZE_1** | Continuous | **Covariate**. CPS family size. Families are defined as a group of two or more people related legally or biologically who are living together. This does not include unmarried partners or foster children. |
-| **POVLEV_1** | Continuous | **Covariate**. Ratio of total family income (excluding capital gains and tax refunds) to the federal poverty line based on CPS family size and composition. |
-
-
-
-## Modeling Decisions
+| **Chronic Condition** | Boolean 1 = Yes, 0 = No | **Interaction term**. Identifies children (ages 0 -17) with special health care needs. A child is determined to have a special health care need if they responded to at least one of an inital set of 5 questions that ask about concurrent need or use of medication, or deemed to require more care or therapy exceeding that of their peers. |
+| **Insurance Type** | Categorical, 0 = Uninsured, 1 = Public Insurance, 2 = Private Insurance | **Interaction term**. Insurance type includes three mutually exclusive categories. Persons with more than one type of health insurance coverage were assigned to the first appropriate category of insurance used by participant. |
+| **Age** | Continuous | **Covariate**. Age of participant (years) at start of observation. |
+| **Sex** | Boolean 1 = Female, 0 = Male | **Covariate**. Biological sex of participant. |
+| **Race/Ethnicity** | Categorical | **Covariate**. Race/ethnicity of participant. |
+| **CPS Family Size** | Continuous | **Covariate**. CPS family size. Families are defined as a group of two or more people related legally or biologically who are living together. This does not include unmarried partners or foster children. |
+| **Income to Poverty Level** | Continuous | **Covariate**. Ratio of total family income (excluding capital gains and tax refunds) to the federal poverty line based on CPS family size and composition. |
 
 
 ## Survey Design and Weighting
+
 
 # Results
 
@@ -504,7 +501,7 @@ model_noint <- as.formula("FORGONE_YR2 ~ CHRONIC_1 + INSURANCE_1 + AGE_1 + SEX_1
 ```
 
 
-
+### Modeling Decisions
 
 ### Training Models
 ```{r models_crude, include=FALSE}
@@ -628,7 +625,29 @@ tbl_train_gt
 
 ```
 
+### Testing Models
 
+```{r models_testing, include=FALSE}
+
+# Interaction
+pred_test_fit <- predict(fit_train,
+                     newdata = des_test,
+                     type = "response")
+
+
+# Main Effects
+pred_test_fit_noint <- predict(fit_train_noint,
+                               newdata = des_test,
+                               type = "response")
+
+
+# Base rate (prevalence) of outcome
+prev <- svymean(~FORGONE_YR2, des_train, na.rm = TRUE)
+prev[1] # No
+prev[2] # Yes
+
+
+```
 
 
 

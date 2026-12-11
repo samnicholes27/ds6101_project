@@ -95,18 +95,8 @@ or_tab(fit_train)
 
 AIC(fit_train)
 
-
-
-
-fit_train$null.deviance # Null deviance
-fit_train$deviance # Residual deviance
-fit_train_dev <- 1 - fit_train$deviance / fit_train$null.deviance   # share of the null deviance explained
-
 dev_tab(fit_train)
 
-c("Null Deviance" = fit_train$null.deviance,
-  "Res Deviance" = fit_train$deviance,
-  "Share" = fit_train_dev)
 
 
 
@@ -117,16 +107,11 @@ fit_train_noint <- svyglm(model_noint,
 
 summary(fit_train_noint)
 
-fit_train_noint_aic <- AIC(fit_train_noint)
-fit_train_noint_aic
+or_tab(fit_train_noint)
 
-fit_train_noint$null.deviance # Null deviance
-fit_train_noint$deviance # Residual deviance
-fit_train_noint_dev <- 1 - fit_train_noint$deviance / fit_train_noint$null.deviance   # share of the null deviance explained
+AIC(fit_train_noint)
 
-c("Null Deviance" = fit_train_noint$null.deviance,
-  "Res Deviance" = fit_train_noint$deviance,
-  "Share" = fit_train_noint_dev)
+dev_tab(fit_train_noint)
 
 
 # TABLE FOR ALL TRAINING MODELS ------------------------------------------------
@@ -212,79 +197,172 @@ tbl_train_gt
 
 
 
-# TESTING MODEL ----------------------------------------------------------------
 
-# Interaction
-fit_test <- svyglm(model_int,
-                   design = des_test,
-                   family = quasibinomial())
 
-summary(fit_test)
-exp(coef(fit_test))
+# MODEL PREDICTION #############################################################
 
-fit_test_aic <- AIC(fit_test)
-fit_test_aic
+# TESTING DATA #################################################################
 
-fit_test$null.deviance # Null deviance
-fit_test$deviance # Residual deviance
-fit_test_dev <- 1 - fit_test$deviance / fit_test$null.deviance   # share of the null deviance explained
-
-c("Null Deviance" = fit_test$null.deviance,
-  "Res Deviance" = fit_test$deviance,
-  "Share" = fit_test_dev)
+# outcome rate in training set
+prev <- svymean(~FORGONE_YR2, des_train, na.rm = TRUE) # baseline rate/prevalence
+prev
 
 
 
-# Main Effects
-fit_test_noint <- svyglm(model_noint,
-                   design = des_test,
-                   family = quasibinomial())
-
-summary(fit_test_noint)
-exp(coef(fit_test_noint))
-
-fit_test_noint_aic <- AIC(fit_test_noint)
-fit_test_noint_aic
-
-fit_test_noint$null.deviance # Null deviance
-fit_test_noint$deviance # Residual deviance
-fit_test_noint_dev <- 1 - fit_test_noint$deviance / fit_test_noint$null.deviance   # share of the null deviance explained
-
-c("Null Deviance" = fit_test_noint$null.deviance,
-  "Res Deviance" = fit_test_noint$deviance,
-  "Share" = fit_test_noint_dev)
+# Prediction - Interaction -----------------------------------------------------
+pred_test_fit <- predict(fit_train,
+                     newdata = des_test,
+                     type = "response")
 
 
-# TABLE FOR TESTING MODELS -----------------------------------------------------
+pred_test_df <- data.frame(pr_prob = as.numeric(pred_test_fit)) # predicted probabilities
+summary(pred_test_df$pr_prob)          # what range are the probabilities in?
 
-tbl_test_noint <- tbl_or(fit_test_noint)
-tbl_test_int   <- tbl_or(fit_test)
+pred_test_df$pred_class <- as.integer(pred_test_df$pr_prob > prev[2]) # determine class 1 | 0 based on outcome rate in training set
+mean(pred_test_df$pred_class) # predicted rate in testing set
 
-tbl_test <- tbl_merge(
-  tbls = list(tbl_test_noint, tbl_test_int),
-  tab_spanner = c("**Full model, no interaction**",
-                  "**Full model, with interaction**")
+
+              
+
+# Confusion Matrix - Interaction -----------------------------------------------
+
+# Predictors used in the model (everything in the formula except the outcome)
+vars <- setdiff(all.vars(formula(fit_train)), "FORGONE_YR2")
+
+# Rows with complete predictor data = rows that got a prediction
+keep <- complete.cases(des_test$variables[, vars])
+sum(keep)    # should equal 1695
+
+# Align the actual outcomes to the predictions
+pred_test_df$act_class <- as.integer(des_test$variables$FORGONE_YR2[keep] == "Yes")
+sum(is.na(pred_test_df$act_class))     # how many missing outcomes
+mean(pred_test_df$act_class, na.rm = TRUE)    # observed "Yes" rate in test (unweighted)
+
+# Drop rows with a missing outcome before computing metrics
+pred_eval <- pred_test_df[!is.na(pred_test_df$act_class), ]
+nrow(pred_eval) # 1694, dropped 1
+
+int_mat_tab <- table(Predicted = pred_eval$pred_class, Actual = pred_eval$act_class)
+
+int_TP <- int_mat_tab["1", "1"]   # True positives
+int_TN <- int_mat_tab["0", "0"]   # True negatives
+int_FP <- int_mat_tab["1", "0"]   # False positives
+int_FN <- int_mat_tab["0", "1"]   # False negatives
+
+# Class Yes (1)
+int_recall_yes    <- int_TP / (int_TP + int_FN) # sensitivity
+int_precision_yes <- int_TP / (int_TP + int_FP) # positive predictive value
+
+# Class No (0)
+int_recall_no     <- int_TN / (int_TN + int_FP)   # specificity
+int_precision_no  <- int_TN / (int_TN + int_FN)   # negative predictive value
+
+
+
+
+
+# Prediction - Main Effects ----------------------------------------------------
+pred_test_fit_noint <- predict(fit_train_noint,
+                               newdata = des_test,
+                               type = "response")
+
+pred_test_df_noint <- data.frame(pr_prob = as.numeric(pred_test_fit_noint)) # predicted probabilities
+summary(pred_test_df_noint$pr_prob)
+
+pred_test_df_noint$pred_class <- as.integer(pred_test_df_noint$pr_prob > prev[2]) # cutoff = training outcome rate
+mean(pred_test_df_noint$pred_class) # predicted rate in testing set
+
+
+
+
+# Confusion Matrix - Main Effects ----------------------------------------------
+
+# Predictors used in the model (everything in the formula except the outcome)
+vars_noint <- setdiff(all.vars(formula(fit_train_noint)), "FORGONE_YR2")
+
+# Rows with complete predictor data = rows that got a prediction
+keep_noint <- complete.cases(des_test$variables[, vars_noint])
+sum(keep_noint)                 # should equal nrow(pred_test_df_noint)
+nrow(pred_test_df_noint)
+
+# Align the actual outcomes to the predictions
+pred_test_df_noint$act_class <- as.integer(des_test$variables$FORGONE_YR2[keep_noint] == "Yes")
+sum(is.na(pred_test_df_noint$act_class))              # missing outcomes
+mean(pred_test_df_noint$act_class, na.rm = TRUE)      # observed "Yes" rate in test (unweighted)
+
+# Drop rows with a missing outcome before computing metrics
+pred_eval_noint <- pred_test_df_noint[!is.na(pred_test_df_noint$act_class), ]
+nrow(pred_eval_noint)
+
+noint_mat_tab <- table(Predicted = pred_eval_noint$pred_class,
+                       Actual = pred_eval_noint$act_class)
+noint_mat_tab
+
+noint_TP <- noint_mat_tab["1", "1"]   # True positives
+noint_TN <- noint_mat_tab["0", "0"]   # True negatives
+noint_FP <- noint_mat_tab["1", "0"]   # False positives
+noint_FN <- noint_mat_tab["0", "1"]   # False negatives
+
+# Class Yes (1)
+noint_recall_yes    <- noint_TP / (noint_TP + noint_FN) # sensitivity
+noint_precision_yes <- noint_TP / (noint_TP + noint_FP) # positive predictive value
+
+# Class No (0)
+noint_recall_no     <- noint_TN / (noint_TN + noint_FP) # specificity
+noint_precision_no  <- noint_TN / (noint_TN + noint_FN) # negative predictive value
+
+
+
+# MODEL COMPARISON #############################################################
+
+# AIC
+aic_int   <- AIC(fit_train)["AIC"]
+aic_noint <- AIC(fit_train_noint)["AIC"]
+
+# Log loss for deviance on testing data
+logloss <- function(y, p) -mean(y * log(p) + (1 - y) * log(1 - p))
+logloss_int   <- logloss(pred_eval$act_class,       pred_eval$pr_prob)
+logloss_noint <- logloss(pred_eval_noint$act_class, pred_eval_noint$pr_prob)
+
+# Null model log loss
+p0 <- prev[2] # base rate 
+nulllogloss <-(p0 * log(p0) + (1 - p0) * log(1 - p0))  # base rate log loss
+
+
+# Deviance from training data
+dev_int   <- dev_tab(fit_train)
+dev_noint <- dev_tab(fit_train_noint)
+
+# Table to compare interaction and main effects models
+model_comp <- data.frame(
+  Model          = c("Interaction", "Main effects"),
+  AIC            = c(aic_int, aic_noint),
+  Null_Deviance  = c(dev_int$null.dev, dev_noint$null.dev),
+  Res_Deviance   = c(dev_int$res.dev,  dev_noint$res.dev),
+  Dev_Explained  = c(dev_int$rat.dev,  dev_noint$rat.dev),
+  Test_LogLoss   = c(logloss_int, logloss_noint),
+  Recall_Yes     = c(int_recall_yes,    noint_recall_yes),
+  Precision_Yes  = c(int_precision_yes, noint_precision_yes),
+  Recall_No      = c(int_recall_no,     noint_recall_no),
+  Precision_No   = c(int_precision_no,  noint_precision_no)
 )
 
-# Wald test for the interaction (testing data) for the footnote
-wald_int_test <- regTermTest(fit_test, ~ CHRONIC_1:INSURANCE_1, method = "Wald")
-p_int_test <- format.pval(wald_int_test$p, digits = 3, eps = 0.001)
+# Round for readability
+model_comp[, -1] <- round(model_comp[, -1], 3)
+model_comp
 
-tbl_test_gt <- tbl_test |>
-  as_gt() |>
-  gt::tab_header(title = "Odds of Forgone Care, testing data") |>
-  gt::tab_source_note(paste0(
-    "Bold indicates p < 0.05. ",
-    "Survey-weighted quasibinomial models fit to the testing data. ",
-    "In the interaction model, the chronic condition and insurance rows ",
-    "are conditional on the other variable's reference level. ",
-    "Wald test for interaction: p ", p_int_test, "."))
+# Transposed table: metrics as rows, models as columns
+model_comp_t <- t(model_comp[, -1]) |>
+  `colnames<-`(model_comp$Model) |>
+  as.data.frame() |>
+  tibble::rownames_to_column("Metric")   # keeps the row names as a real column
 
-tbl_test_gt
+saveRDS(model_comp_t, "model_comp.rds")
 
 
 
-# FULL DATA --------------------------------------------------------------------
+
+# FULL DATA FITTING ############################################################
 
 fit_int <- svyglm(model_int,
                   design = des_cohort,

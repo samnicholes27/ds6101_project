@@ -25,7 +25,38 @@ model_noint <- as.formula("FORGONE_YR2 ~ CHRONIC_1 + INSURANCE_1 + AGE_1 + SEX_1
 
 # MODEL FITTING ################################################################
 
-# CRUDE MODELS - TRAINING ------------------------------------------------------
+# Define function for OR table
+or_tab <- function(fit) {
+  ci <- confint(fit)
+  sm <- summary(fit)$coefficients
+  data.frame(
+    term     = names(coef(fit)),
+    coef     = round(coef(fit), 3),
+    OR       = round(exp(coef(fit)), 3),
+    SE       = round(sm[, 2], 3),              
+    ci.lower = round(exp(ci[, 1]), 3),
+    ci.upper = round(exp(ci[, 2]), 3),
+    p        = round(sm[, 4], 3),
+    row.names = NULL
+  )
+}
+
+
+# Define function for Deviance table
+dev_tab <- function(fit){
+  null.dev  = round(fit$null.deviance, 3)
+  res.dev   = round(fit$deviance, 3)
+  rat.dev   = round(1 - fit$deviance / fit$null.deviance, 3)
+  abs.dev   = res.dev - null.dev
+  data.frame(
+    null.dev = null.dev, 
+    res.dev  = res.dev, 
+    rat.dev  = rat.dev,
+    abs.dev  = abs.dev
+  )
+}
+
+# TRAINING - UNADJUSTED --------------------------------------------------------
 
 models <- list(
   insurance = model_insurance,
@@ -42,11 +73,16 @@ fits <- lapply(models, function(f) {
   svyglm(f, design = des_train, family = quasibinomial())
 })
 
+
 lapply(fits, summary)
 
+lapply(fits, or_tab)
+
+lapply(fits, AIC)
 
 
-# TRAINING MODEL ---------------------------------------------------------------
+
+# TRAINING - FULL MODELS -------------------------------------------------------
 
 # Interaction
 fit_train <- svyglm(model_int,
@@ -55,12 +91,18 @@ fit_train <- svyglm(model_int,
 
 summary(fit_train)
 
-fit_train_aic <- AIC(fit_train) # AIC
-fit_train_aic
+or_tab(fit_train)
+
+AIC(fit_train)
+
+
+
 
 fit_train$null.deviance # Null deviance
 fit_train$deviance # Residual deviance
 fit_train_dev <- 1 - fit_train$deviance / fit_train$null.deviance   # share of the null deviance explained
+
+dev_tab(fit_train)
 
 c("Null Deviance" = fit_train$null.deviance,
   "Res Deviance" = fit_train$deviance,
@@ -275,17 +317,7 @@ fit_noint %>%
 
 
 
-or_tab <- function(fit) {
-  ci <- confint(fit)
-  data.frame(
-    term  = names(coef(fit)),
-    OR    = exp(coef(fit)),
-    lower = exp(ci[, 1]),
-    upper = exp(ci[, 2]),
-    p     = summary(fit)$coefficients[, 4],
-    row.names = NULL
-  )
-}
+
 
 or_tab(fit_noint)
 or_tab(fit_int)

@@ -178,6 +178,7 @@ fit_test <- svyglm(model_int,
                    family = quasibinomial())
 
 summary(fit_test)
+exp(coef(fit_test))
 
 fit_test_aic <- AIC(fit_test)
 fit_test_aic
@@ -198,6 +199,7 @@ fit_test_noint <- svyglm(model_noint,
                    family = quasibinomial())
 
 summary(fit_test_noint)
+exp(coef(fit_test_noint))
 
 fit_test_noint_aic <- AIC(fit_test_noint)
 fit_test_noint_aic

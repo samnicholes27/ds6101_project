@@ -32,7 +32,7 @@ des_test   <- readRDS("des_test.rds")
 
 
 # Research Question
-In the United States, health insurance is commonly used to cover expenses that patients would otherwise be unable to afford, especially for chronic conditions where care and treatment last for months and years and can be a financial burden. Children, in particular are reliant on healthcare coverage, being a vulnerable population financially and medically. My objective for this report is to research the following question: Among children and adolescents under 18, is there an interaction between chronic non-communicable health conditions and health insurance type (including being uninsured) in predicting later forgone healthcare? Answering this question can help identify why needed care and treatment are postponed or not received and how to develop policy and programs around healthcare coverage, and filling the financial and medical needs of a vulnerable population.
+In the United States, health insurance is commonly used to cover expenses that patients would otherwise be unable to afford, especially for chronic conditions where care and treatment last for months and years and can be a financial burden. Children, in particular are reliant on healthcare coverage, being a vulnerable population financially and medically. My objective for this report is to research the following question: Among children and adolescents under 18 in the US, is there an interaction between chronic health conditions and health insurance type (including being uninsured) in predicting later forgone healthcare? Answering this question can help identify why needed care and treatment are postponed or not received and how to develop policy and programs around healthcare coverage, and filling the financial and medical needs of a vulnerable population.
 
 # The Data
 ## Source and Study Design
@@ -283,31 +283,30 @@ attrition_check %>%
 
 
 # Methods
-Survey-weighted logistic regression was performed with svyglm() from the R survey package, using a quasibinomial family and a design object that carries the MEPS strata, primary sampling unit and person-level weights created using the survey package. This way, standard errors reflect the clustered, unequal-probability sampling design. The outcome was forgone healthcare in the second year of observation. The predictors were first-year chronic health conditions (any or none) and first-year health insurance type (public, private, or uninsured), with their interaction. Models were adjusted for age, sex, race/ethnicity, CPS family size and income to poverty level. Using the ~30% training set of households, I first fit unadjusted single-predictor models, then full models with and without the interaction term, I then fit final, fully adjusted models, with and without the interaction term, using the testing set of ~70% households and tested the interaction with a design-based Wald test (regTermTest()).
+Survey-weighted logistic regression was performed with svyglm() from the R survey package, using a quasibinomial family and a design object that carries the MEPS strata, primary sampling unit and person-level weights created using the survey package. This way, standard errors reflect the clustered, unequal-probability sampling design. The outcome was forgone healthcare in the second year of observation. The predictors were first-year chronic health conditions and first-year health insurance type, with their interaction. Models were adjusted for age, sex, race/ethnicity, CPS family size and income to poverty level. **Using the ~70% training set of households, I first fit unadjusted single-predictor models, then full models with and without the interaction term, I then fit final, fully adjusted models, with and without the interaction term, using the testing set of ~30% households and tested the interaction with a design-based Wald test (regTermTest()).**
 
 
 ## Variable Selection and Definitions
+In order to assess a temporal relationship between predictors and the outcome, the predictors were taken from the first year of observation and the outcome from the second year of observation. The outcome was constructed of 6 variables that asked about various aspects of either delaying or forgoing care or healthcare costs over the 12 months prior to being interviewed (Table 4). The main predictors of interest are having any chronic health condition (yes, no) and type of health insurance during the first year of observation (public, private, uninsured). The interaction between a chronic health condition and insurance type is of interest to see if and how forgone care changes across levels of each, respectively. Age, sex, and race/ethnicity were selected to control for potential confounding. Family size as defined by the Current Population Survey (CPS), and the ratio of total family income to the federal poverty level were selected as they are not only indicators of socioeconomic context, but income relative to poverty level influences choice of and access to health insurance.
 
-In order to assess a temporal relationship between predictors and the outcome, the predictors were taken from the first year of observation and the outcome from the second year of observation. The outcome was constructed of 6 variables that asked about various aspects of either delaying or forgoing care or healthcare costs over the 12 months prior to being interviewed (Table 3). 
-
-Table: Table 3: Descriptions and definitions of variables used in construction of models.
+Table: Table 4: Descriptions and definitions of variables used in construction of models.
 
 | Variable | Type | Definition |
 |:---------|:-----|:-----------|
-| **FORGONE_YR2** | Boolean 1 = Yes, 0 = No | **Outcome**. Composite of 6 variables (DELAYCOST, YBARCARE, YBARDENTAL, YBARMEDS, DELAYDTCST, DELAYRXCST) to indicate if a participant experienced forgone care in second year of observation. |
+| **FORGONE_YR2** | Boolean 1 = Yes, 0 = No | **Outcome**. Composite of 6 variables (DELAYCOST, YBARCARE, YBARDENTAL, YBARMEDS, DELAYDTCST, DELAYRXCST) to indicate if a participant experienced forgone care in the 12 months prior to being interviewed. |
 | *DELAYCOST* | Categorical | Medical care delayed due to cost, past 12 months. |
 | *YBARCARE* | Categorical | Needed but couldn't afford medical care, past 12 months. |
 | *YBARDENTAL* | Categorical | Needed but couldn't afford dental care, past 12 months. |
 | *YBARMEDS* | Categorical | Needed but couldn't afford prescription medicines, past 12 months. |
 | *DELAYDTCST* | Categorical | Dental care delayed due to cost, past 12 months. |
 | *DELAYRXCST* | Categorical | Delayed getting prescription medicine due to cost, past 12 months. |
-| CHRONIC_1 | Boolean 1 = Yes, 0 = No | **Interaction term**. Recoded from CHSPECND which identifies children (ages 0 -17) with special health care needs. A child is determined to have a special health care need if they responded to at least one of an inital set of 5 questions that ask about concurrent need or use of medication, or deemed to require more care or therapy exceeding that of their peers. |
-| INSURANCE_1 | Categorical, 0 = Uninsured, 1 = Public Insurance, 2 = Private Insurance | **Interaction term**. Recoded from COVERTYPE which includes three mutually exclusive categories. Persons with more than one type of health insurance coverage were assigned to the first appropriate category of insurance used by participant. |
-| AGE_1 | Continuous | **Covariate**. Age of participant (years) at start of observation. |
-| SEX_1 | Boolean 1 = Female, 0 = Male | **Covariate**. Biological sex of participant. |
-| RACEETH | Categorical | **Covariate**. Race/ethnicity of participant. |
-| CPSFAMSIZE_1 | Continuous | **Covariate**. CPS family size. Families are defined as a group of two or more people related legally or biologically who are living together. This does not include unmarried partners or foster children. |
-| POVLEV_1 | Continuous | **Covariate**. Ratio of total family income (excluding capital gains and tax refunds) to the federal poverty line based on CPS family size and composition. |
+| **CHRONIC_1** | Boolean 1 = Yes, 0 = No | **Interaction term**. Recoded from CHSPECND which identifies children (ages 0 -17) with special health care needs. A child is determined to have a special health care need if they responded to at least one of an inital set of 5 questions that ask about concurrent need or use of medication, or deemed to require more care or therapy exceeding that of their peers. |
+| **INSURANCE_1** | Categorical, 0 = Uninsured, 1 = Public Insurance, 2 = Private Insurance | **Interaction term**. Recoded from COVERTYPE which includes three mutually exclusive categories. Persons with more than one type of health insurance coverage were assigned to the first appropriate category of insurance used by participant. |
+| **AGE_1** | Continuous | **Covariate**. Age of participant (years) at start of observation. |
+| **SEX_1** | Boolean 1 = Female, 0 = Male | **Covariate**. Biological sex of participant. |
+| **RACEETH** | Categorical | **Covariate**. Race/ethnicity of participant. |
+| **CPSFAMSIZE_1** | Continuous | **Covariate**. CPS family size. Families are defined as a group of two or more people related legally or biologically who are living together. This does not include unmarried partners or foster children. |
+| **POVLEV_1** | Continuous | **Covariate**. Ratio of total family income (excluding capital gains and tax refunds) to the federal poverty line based on CPS family size and composition. |
 
 
 
@@ -320,7 +319,7 @@ Table: Table 3: Descriptions and definitions of variables used in construction o
 
 ## Descriptive Summary
 
-```{r table_describe, echo=FALSE, message=FALSE, warning=FALSE}
+```{r table_describe_create, echo=FALSE, message=FALSE, warning=FALSE}
 # Variables shown in Table 1 (AGEFIRST replaces AGE_1, see note below)
 predictors <- c("AGEFIRST", "SEX_1", "RACEETH", "POVLEV_1",
                 "CPSFAMSIZE_1", "CHRONIC_1", "INSURANCE_1")
@@ -350,6 +349,28 @@ tbl_w <- tbl_svysummary(des_cohort, include = all_of(predictors),
                         missing = "ifany",
                         missing_stat = "{N_miss} ({p_miss}%)")
 
+
+
+# Table 1 inline helpers: t1_unw() = unweighted column, t1_w() = weighted column
+t1_unw <- function(var, level = NULL, pat = "{p}%") {
+  inline_text(tbl_unw, variable = {{ var }}, level = level, pattern = pat)
+}
+t1_w <- function(var, level = NULL, pat = "{p}%") {
+  inline_text(tbl_w, variable = {{ var }}, level = level, pattern = pat)
+}
+
+# Table 1 totals for the first sentence
+t1_n_unw <- scales::comma(nrow(des_cohort$variables))
+t1_n_w_m <- round(sum(weights(des_cohort)) / 1e6, 1)   # millions
+
+```
+
+
+The analytic sample includes `r t1_n_unw` children, representing about `r t1_n_w_m` million children in the weighted population. It is balanced by sex (`r t1_unw(SEX_1, "Male")` male unweighted, `r t1_w(SEX_1, "Male")` weighted) and has a mean age of `r t1_unw(AGEFIRST, pat = "{mean}")` years (SD `r t1_unw(AGEFIRST, pat = "{sd}")`). Insurance type shows the clearest difference between the two columns, with private coverage at `r t1_unw(INSURANCE_1, "Private")` in the sample vs. `r t1_w(INSURANCE_1, "Private")` in the weighted population and public coverage at `r t1_unw(INSURANCE_1, "Public")` vs. `r t1_w(INSURANCE_1, "Public")`, while uninsured children make up a small share in both (`r t1_unw(INSURANCE_1, "Uninsured")` unweighted, `r t1_w(INSURANCE_1, "Uninsured")` weighted). The sample also has a lower mean income-to-poverty ratio (`r t1_unw(POVLEV_1, pat = "{mean}")` vs. `r t1_w(POVLEV_1, pat = "{mean}")`), but family size (`r t1_unw(CPSFAMSIZE_1, pat = "{mean}")`) and the proportion with a chronic condition in year 1 (`r t1_unw(CHRONIC_1, "Chronic condition")`) are the same in both.
+
+
+```{r table_describe, echo=FALSE, message=FALSE, warning=FALSE}
+
 tbl_one <- tbl_merge(
   list(tbl_unw, tbl_w),
   tab_spanner = c("**Unweighted (sample)**", "**Weighted (population)**")
@@ -357,7 +378,108 @@ tbl_one <- tbl_merge(
 
 tbl_one
 
+
 ```
+
+```{r interaction_crosstab_cal, echo=FALSE}
+pct_col <- "% forgone care (observed)"
+
+d <- subset(des_cohort$variables, in_analysis)
+
+cell_counts <- d |>
+  count(INSURANCE_1, CHRONIC_1, FORGONE_YR2) |>
+  arrange(INSURANCE_1, CHRONIC_1, FORGONE_YR2) |>
+  mutate(
+    INSURANCE_1 = coalesce(as.character(INSURANCE_1), "Missing"),
+    CHRONIC_1   = coalesce(as.character(CHRONIC_1),   "Missing"),
+    FORGONE_YR2 = coalesce(as.character(FORGONE_YR2), "Missing")
+  ) |>
+  pivot_wider(names_from = FORGONE_YR2, values_from = n, values_fill = 0) |>
+  mutate(
+    Total = rowSums(across(any_of(c("No", "Yes", "Missing")))),
+    !!pct_col := round(100 * Yes / Total, 1)          
+  ) |>
+  select(INSURANCE_1, CHRONIC_1, any_of(c("No", "Yes", "Missing")),
+         Total, all_of(pct_col))                      
+
+
+# subtotal row per insurance type (sums across chronic-condition levels)
+ins_totals <- cell_counts |>
+  group_by(INSURANCE_1) |>
+  summarise(across(c(No, Yes, Missing, Total), sum), .groups = "drop") |>
+  mutate(
+    CHRONIC_1 = "Total",
+    !!pct_col := round(100 * Yes / Total, 1)
+  )
+
+# keep insurance groups in their current order, with the subtotal last in each
+ins_order <- unique(cell_counts$INSURANCE_1)
+
+cell_counts_tbl <- bind_rows(
+  cell_counts |> mutate(.row = "detail"),
+  ins_totals  |> mutate(.row = "total")
+) |>
+  arrange(match(INSURANCE_1, ins_order), .row == "total")
+
+total_rows <- which(cell_counts_tbl$.row == "total")
+
+
+cell <- function(ins, chr, col) {
+  cell_counts |>
+    filter(INSURANCE_1 == ins, CHRONIC_1 == chr) |>
+    pull(all_of(col))
+}
+
+pct   <- function(ins, chr) sprintf("%.1f", cell(ins, chr, pct_col))
+n_yes <- function(ins, chr) cell(ins, chr, "Yes")
+n_tot <- function(ins, chr) format(cell(ins, chr, "Total"), big.mark = ",")
+
+events_row <- function(ins) {
+  cell_counts |> filter(INSURANCE_1 == ins) |> pull(Yes) |> sum()
+}
+
+ratio <- function(ins1, ins2, chr = "No condition") {
+  sprintf("%.1f", cell(ins1, chr, pct_col) / cell(ins2, chr, pct_col))
+}
+
+
+ins_cell <- function(ins, col) {
+  ins_totals |> filter(INSURANCE_1 == ins) |> pull(all_of(col))
+}
+ins_pct <- function(ins) sprintf("%.1f", ins_cell(ins, pct_col))
+ins_n   <- function(ins) format(ins_cell(ins, "Total"), big.mark = ",")
+
+```
+
+
+Observed forgone care was `r ins_pct("Private")`% among privately insured, `r ins_pct("Public")`% among publicly insured, and `r ins_pct("Uninsured")`% among uninsured participants. Within private insurance, the observed percentage was `r pct("Private", "Chronic condition")`% for those with a chronic condition and `r pct("Private", "No condition")`% for those without, while within public insurance it was `r pct("Public", "Chronic condition")`% and `r pct("Public", "No condition")`%, respectively. The uninsured group had the smallest sample, with `r n_tot("Uninsured", "Chronic condition")` participants with a chronic condition (`r n_yes("Uninsured", "Chronic condition")` reporting forgone care, `r pct("Uninsured", "Chronic condition")`%) and `r n_tot("Uninsured", "No condition")` without (`r n_yes("Uninsured", "No condition")` reporting forgone care, `r pct("Uninsured", "No condition")`%).
+
+
+```{r interaction_crosstab_tbl, echo=FALSE}
+
+cell_counts_tbl |>
+  flextable(col_keys = setdiff(names(cell_counts_tbl), ".row")) |>
+  set_header_labels(
+    INSURANCE_1 = "Insurance",
+    CHRONIC_1   = "Chronic condition",
+    No = "No", Yes = "Yes", Missing = "Missing"
+  ) |>
+  add_header_row(values = c("", "", "Forgone care, year 2 (n)", "", ""),
+                 colwidths = c(1, 1, 3, 1, 1)) |>
+  merge_v(j = "INSURANCE_1") |>
+  valign(j = "INSURANCE_1", valign = "top") |>
+  hline(i = total_rows, border = officer::fp_border(width = 0.75), part = "body") |>
+  set_caption(
+    caption = "Table 6: Observed forgone care in year 2 by insurance type and chronic condition status"
+  ) |>
+  add_footer_lines(
+    "Note: Percent forgone care is Yes / Total."
+  ) |>
+  autofit()
+```
+
+
+
 
 
 ## Models
@@ -423,7 +545,7 @@ fit_train_noint <- svyglm(model_noint,
 
 ```
 
-```{r table_training, echo=FALSE, results="hide", message=FALSE, warning=FALSE}
+```{r table_training, echo=FALSE, message=FALSE, warning=FALSE}
 
 
 # Named vector of labels (edit to match your variables)
@@ -508,101 +630,6 @@ tbl_train_gt
 
 
 
-### Testing Models
-
-
-## Interaction Model
-
-```{r fit-int, include=FALSE}
-model_int <- as.formula("FORGONE_YR2 ~ CHRONIC_1*INSURANCE_1 + AGE_1 + SEX_1 + RACEETH + CPSFAMSIZE_1 + POVLEV_1")
-
-fit_int <- svyglm(model_int, design = des_cohort, family = quasibinomial())
-```
-
-```{r tbl-int, echo=FALSE, message=FALSE, warning=FALSE}
-lbls <- list(
-  CHRONIC_1    ~ "Chronic condition",
-  INSURANCE_1  ~ "Insurance type",
-  AGE_1        ~ "Age",
-  SEX_1        ~ "Sex",
-  RACEETH      ~ "Race/ethnicity",
-  CPSFAMSIZE_1 ~ "CPS Family size",
-  POVLEV_1     ~ "Income to Poverty level"
-)
-
-tbl_int <- fit_int |>
-  tbl_regression(exponentiate = TRUE, label = lbls) |>
-  add_global_p() |>
-  add_n(location = "level") |>
-  bold_labels() |>
-  bold_p() |>
-  modify_table_body(
-    ~ .x |>
-      mutate(se_or = estimate * std.error) |>
-      relocate(se_or, .after = estimate)
-  ) |>
-  modify_column_unhide(se_or) |>
-  modify_header(estimate ~ "**OR**", se_or ~ "**SE**") |>
-  modify_fmt_fun(se_or ~ label_style_sigfig(digits = 2))
-
-tbl_int |> as_flex_table()
-```
-
-
-## Main Effects Model
-Since the interaction between having a chronic condition and type of insurance is not significant given this analytic context, the interaction was dropped from the model to allow interpretation of main effects of chronic condition and insurance type on forgone care.
-
-```{r main_effects_fit, include=FALSE}
-
-model_noint <- as.formula("FORGONE_YR2 ~ CHRONIC_1 + INSURANCE_1 + AGE_1 + SEX_1 + RACEETH + CPSFAMSIZE_1 + POVLEV_1")
-
-fit_noint <- svyglm(model_noint,
-                    design = des_cohort,
-                    family = quasibinomial())
-
-summary(fit_noint)
-
-fit_noint %>%
-  tbl_regression(exponentiate = TRUE) %>%
-  add_global_p() %>%
-  add_n(location = "level") %>% # Adds sample sizes per category
-  bold_p()
-
-```
-
-```{r main_effects_table, include=FALSE}
-
-lbls <- list(
-  CHRONIC_1    ~ "Chronic condition",
-  INSURANCE_1  ~ "Insurance type",
-  AGE_1        ~ "Age",
-  SEX_1        ~ "Sex",
-  RACEETH      ~ "Race/ethnicity",
-  CPSFAMSIZE_1 ~ "CPS Family size",
-  POVLEV_1     ~ "Income to Poverty level"
-)
-
-tbl_noint <- fit_noint |>
-  tbl_regression(exponentiate = TRUE, label = lbls) |>
-  add_global_p() |>
-  add_n(location = "level") |>
-  bold_labels() |>
-  bold_p() |>
-  modify_table_body(
-    ~ .x |>
-      mutate(se_or = estimate * std.error) |>
-      relocate(se_or, .after = estimate)
-  ) |>
-  modify_column_unhide(se_or) |>
-  modify_header(estimate ~ "**OR**", se_or ~ "**SE**") |>
-  modify_fmt_fun(se_or ~ label_style_sigfig(digits = 2))
-
-tbl_noint |> as_flex_table()
-
-```
-
-
-
 
 
 
@@ -610,41 +637,8 @@ tbl_noint |> as_flex_table()
 
 Small cell counts from the interaction prohibit from valid estimation of its effects on forgone care.
 
-```{r limitations, echo=FALSE}
-d <- subset(des_cohort$variables, in_analysis)
 
-cell_counts <- d |>
-  count(INSURANCE_1, CHRONIC_1, FORGONE_YR2) |>
-  arrange(INSURANCE_1, CHRONIC_1, FORGONE_YR2) |>       # keep factor order first
-  mutate(
-    INSURANCE_1 = coalesce(as.character(INSURANCE_1), "Missing"),
-    CHRONIC_1   = coalesce(as.character(CHRONIC_1),   "Missing"),
-    FORGONE_YR2 = coalesce(as.character(FORGONE_YR2), "Missing")
-  ) |>
-  pivot_wider(names_from = FORGONE_YR2, values_from = n, values_fill = 0) |>
-  mutate(
-    Total = rowSums(across(any_of(c("No", "Yes", "Missing")))),
-    `% forgone care (observed)` = round(100 * Yes / (Yes + No), 1)
-  ) |>
-  select(INSURANCE_1, CHRONIC_1, any_of(c("No", "Yes", "Missing")),
-         Total, `% forgone care (observed)`)
-
-cell_counts |>
-  flextable() |>
-  set_header_labels(
-    INSURANCE_1 = "Insurance",
-    CHRONIC_1   = "Chronic condition",
-    No = "No", Yes = "Yes", Missing = "Missing"
-  ) |>
-  add_header_row(values = c("", "", "Forgone care, year 2 (n)", "", ""),
-                 colwidths = c(1, 1, 3, 1, 1)) |>
-  merge_v(j = "INSURANCE_1") |>
-  valign(j = "INSURANCE_1", valign = "top") |>
-  autofit()
-```
-```
-
-
+**RARE OUTCOME**: low prevalence, hard to detect effect dur to rare outcome 
 
 ## What the Results Support
 

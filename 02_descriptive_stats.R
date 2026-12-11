@@ -9,6 +9,11 @@ predictors <- c(independent_vars, covariates)
 
 # UNIVARIATE -------------------------------------------------------------------
 
+length(unique(des_train$variables$DUID)) # Households in training set
+
+length(unique(des_test$variables$DUID)) # Households in testing set
+
+
 # Age
 psych::describe(des_cohort$variables$AGE_1)
 hist(des_cohort$variables$AGE_1)
@@ -188,6 +193,51 @@ table1 <- tbl_merge(
 )
 
 table1
+
+
+
+# TRAIN AND TESTING DATA SET BALANCE -------------------------------------------
+
+outcome    <- "FORGONE_YR2"
+predictors <- c("CHRONIC_1", "INSURANCE_1")
+covariates <- c("AGEFIRST", "SEX_1", "RACEETH", "FORGONE_YR1")
+model_vars <- c(predictors, covariates, outcome)
+
+bal_data <- meps_all %>%
+  filter(in_analysis) %>%
+  mutate(SPLIT = factor(SPLIT, levels = c("train", "test"),
+                        labels = c("Training", "Testing")))
+
+bal_fac <- model_vars[sapply(bal_data[model_vars],
+                             function(x) is.factor(x) || is.character(x))]
+
+# Unweighted: is the split itself balanced?
+bal_tab <- CreateTableOne(vars = model_vars, strata = "SPLIT",
+                          data = bal_data, factorVars = bal_fac)
+print(bal_tab, smd = TRUE, test = FALSE, showAllLevels = TRUE, missing = TRUE)
+
+# Same table as a data frame for knitr/gt
+bal_df <- print(bal_tab, smd = TRUE, test = FALSE, showAllLevels = TRUE,
+                missing = TRUE, printToggle = FALSE) %>%
+  as.data.frame() %>% tibble::rownames_to_column("Characteristic")
+knitr::kable(bal_df, caption = "Table 4: Characteristics by training/testing split")
+
+# Household and event counts per side
+bal_data %>%
+  group_by(SPLIT) %>%
+  summarise(children   = n(),
+            households = n_distinct(HH_ID),
+            events_yr2 = sum(FORGONE_YR2 == "Yes", na.rm = TRUE),
+            pct_events = round(100 * mean(FORGONE_YR2 == "Yes", na.rm = TRUE), 1))
+
+# Survey-weighted version (weighted SMDs)
+des_bal <- update(des_cohort,
+                  SPLIT = factor(SPLIT, levels = c("train", "test"),
+                                 labels = c("Training", "Testing")))
+svy_bal <- svyCreateTableOne(vars = model_vars, strata = "SPLIT",
+                             data = des_bal, factorVars = bal_fac)
+print(svy_bal, smd = TRUE, test = FALSE, showAllLevels = TRUE)
+
 
 # ------------------------------------------------------------------------------
 

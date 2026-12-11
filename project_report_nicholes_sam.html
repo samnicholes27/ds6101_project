@@ -444,7 +444,8 @@ display: none;
 </ul></li>
 <li><a href="#methods" id="toc-methods"><span class="toc-section-number">3</span> Methods</a>
 <ul>
-<li><a href="#variable-definitions" id="toc-variable-definitions"><span class="toc-section-number">3.1</span> Variable Definitions</a></li>
+<li><a href="#variable-selection-and-definitions" id="toc-variable-selection-and-definitions"><span class="toc-section-number">3.1</span> Variable Selection and
+Definitions</a></li>
 <li><a href="#modeling-decisions" id="toc-modeling-decisions"><span class="toc-section-number">3.2</span> Modeling Decisions</a></li>
 <li><a href="#survey-design-and-weighting" id="toc-survey-design-and-weighting"><span class="toc-section-number">3.3</span> Survey Design and
 Weighting</a></li>
@@ -453,8 +454,6 @@ Weighting</a></li>
 <ul>
 <li><a href="#descriptive-summary" id="toc-descriptive-summary"><span class="toc-section-number">4.1</span> Descriptive Summary</a></li>
 <li><a href="#models" id="toc-models"><span class="toc-section-number">4.2</span> Models</a></li>
-<li><a href="#interaction-model" id="toc-interaction-model"><span class="toc-section-number">4.3</span> Interaction Model</a></li>
-<li><a href="#main-effects-model" id="toc-main-effects-model"><span class="toc-section-number">4.4</span> Main Effects Model</a></li>
 </ul></li>
 <li><a href="#limitations-and-interpretation" id="toc-limitations-and-interpretation"><span class="toc-section-number">5</span> Limitations and Interpretation</a>
 <ul>
@@ -474,13 +473,13 @@ for chronic conditions where care and treatment last for months and
 years and can be a financial burden. Children, in particular are reliant
 on healthcare coverage, being a vulnerable population financially and
 medically. My objective for this report is to research the following
-question: Among children and adolescents under 18, is there an
-interaction between chronic non-communicable health conditions and
-health insurance type (including being uninsured) in predicting later
-forgone healthcare? Answering this question can help identify why needed
-care and treatment are postponed or not received and how to develop
-policy and programs around healthcare coverage, and filling the
-financial and medical needs of a vulnerable population.</p>
+question: Among children and adolescents under 18 in the US, is there an
+interaction between chronic health conditions and health insurance type
+(including being uninsured) in predicting later forgone healthcare?
+Answering this question can help identify why needed care and treatment
+are postponed or not received and how to develop policy and programs
+around healthcare coverage, and filling the financial and medical needs
+of a vulnerable population.</p>
 </div>
 <div id="the-data" class="section level1" number="2">
 <h1><span class="header-section-number">2</span> The Data</h1>
@@ -698,20 +697,36 @@ that carries the MEPS strata, primary sampling unit and person-level
 weights created using the survey package. This way, standard errors
 reflect the clustered, unequal-probability sampling design. The outcome
 was forgone healthcare in the second year of observation. The predictors
-were first-year chronic health conditions (any or none) and first-year
-health insurance type (public, private, or uninsured), with their
-interaction. Models were adjusted for age, sex, race/ethnicity, CPS
-family size and income to poverty level. Using the ~30% training set of
-households, I first fit unadjusted single-predictor models, then full
-models with and without the interaction term, and tested the interaction
-with a design-based Wald test (regTermTest()). I then fit final, fully
-adjusted models, with and without the interaction term, using the
-testing set of ~70% households.</p>
-<div id="variable-definitions" class="section level2" number="3.1">
-<h2><span class="header-section-number">3.1</span> Variable
-Definitions</h2>
+were first-year chronic health conditions and first-year health
+insurance type, with their interaction. Models were adjusted for age,
+sex, race/ethnicity, CPS family size and income to poverty level. Using
+the ~30% training set of households, I first fit unadjusted
+single-predictor models, then full models with and without the
+interaction term, I then fit final, fully adjusted models, with and
+without the interaction term, using the testing set of ~70% households
+and tested the interaction with a design-based Wald test
+(regTermTest()).</p>
+<div id="variable-selection-and-definitions" class="section level2" number="3.1">
+<h2><span class="header-section-number">3.1</span> Variable Selection
+and Definitions</h2>
+<p>In order to assess a temporal relationship between predictors and the
+outcome, the predictors were taken from the first year of observation
+and the outcome from the second year of observation. The outcome was
+constructed of 6 variables that asked about various aspects of either
+delaying or forgoing care or healthcare costs over the 12 months prior
+to being interviewed (Table 4). The main predictors of interest are
+having any chronic health condition (yes, no) and type of health
+insurance during the first year of observation (public, private,
+uninsured). The interaction between a chronic health condition and
+insurance type is of interest to see if and how forgone care changes
+across levels of each, respectively. Age, sex, and race/ethnicity were
+selected to control for potential confounding. Family size as defined by
+the Current Population Survey (CPS), and the ratio of total family
+income to the federal poverty level were selected as they are not only
+indicators of socioeconomic context, but income relative to poverty
+level influences choice of and access to health insurance.</p>
 <table>
-<caption>Table 3: Descriptions and definitions of variables used in
+<caption>Table 4: Descriptions and definitions of variables used in
 construction of models.</caption>
 <colgroup>
 <col width="35%" />
@@ -727,49 +742,49 @@ construction of models.</caption>
 </thead>
 <tbody>
 <tr class="odd">
-<td align="left">FORGONE_YR2</td>
+<td align="left"><strong>FORGONE_YR2</strong></td>
 <td align="left">Boolean 1 = Yes, 0 = No</td>
 <td align="left"><strong>Outcome</strong>. Composite of 6 variables
 (DELAYCOST, YBARCARE, YBARDENTAL, YBARMEDS, DELAYDTCST, DELAYRXCST) to
-indicate if a participant experienced forgone care in second year of
-observation.</td>
+indicate if a participant experienced forgone care in the 12 months
+prior to being interviewed.</td>
 </tr>
 <tr class="even">
-<td align="left">DELAYCOST</td>
+<td align="left"><em>DELAYCOST</em></td>
 <td align="left">Categorical</td>
 <td align="left">Medical care delayed due to cost, past 12 months.</td>
 </tr>
 <tr class="odd">
-<td align="left">YBARCARE</td>
+<td align="left"><em>YBARCARE</em></td>
 <td align="left">Categorical</td>
 <td align="left">Needed but couldn’t afford medical care, past 12
 months.</td>
 </tr>
 <tr class="even">
-<td align="left">YBARDENTAL</td>
+<td align="left"><em>YBARDENTAL</em></td>
 <td align="left">Categorical</td>
 <td align="left">Needed but couldn’t afford dental care, past 12
 months.</td>
 </tr>
 <tr class="odd">
-<td align="left">YBARMEDS</td>
+<td align="left"><em>YBARMEDS</em></td>
 <td align="left">Categorical</td>
 <td align="left">Needed but couldn’t afford prescription medicines, past
 12 months.</td>
 </tr>
 <tr class="even">
-<td align="left">DELAYDTCST</td>
+<td align="left"><em>DELAYDTCST</em></td>
 <td align="left">Categorical</td>
 <td align="left">Dental care delayed due to cost, past 12 months.</td>
 </tr>
 <tr class="odd">
-<td align="left">DELAYRXCST</td>
+<td align="left"><em>DELAYRXCST</em></td>
 <td align="left">Categorical</td>
 <td align="left">Delayed getting prescription medicine due to cost, past
 12 months.</td>
 </tr>
 <tr class="even">
-<td align="left">CHRONIC_1</td>
+<td align="left"><strong>CHRONIC_1</strong></td>
 <td align="left">Boolean 1 = Yes, 0 = No</td>
 <td align="left"><strong>Interaction term</strong>. Recoded from
 CHSPECND which identifies children (ages 0 -17) with special health care
@@ -779,7 +794,7 @@ concurrent need or use of medication, or deemed to require more care or
 therapy exceeding that of their peers.</td>
 </tr>
 <tr class="odd">
-<td align="left">INSURANCE_1</td>
+<td align="left"><strong>INSURANCE_1</strong></td>
 <td align="left">Categorical, 0 = Uninsured, 1 = Public Insurance, 2 =
 Private Insurance</td>
 <td align="left"><strong>Interaction term</strong>. Recoded from
@@ -788,25 +803,25 @@ with more than one type of health insurance coverage were assigned to
 the first appropriate category of insurance used by participant.</td>
 </tr>
 <tr class="even">
-<td align="left">AGE_1</td>
+<td align="left"><strong>AGE_1</strong></td>
 <td align="left">Continuous</td>
 <td align="left"><strong>Covariate</strong>. Age of participant (years)
 at start of observation.</td>
 </tr>
 <tr class="odd">
-<td align="left">SEX_1</td>
+<td align="left"><strong>SEX_1</strong></td>
 <td align="left">Boolean 1 = Female, 0 = Male</td>
 <td align="left"><strong>Covariate</strong>. Biological sex of
 participant.</td>
 </tr>
 <tr class="even">
-<td align="left">RACEETH</td>
+<td align="left"><strong>RACEETH</strong></td>
 <td align="left">Categorical</td>
 <td align="left"><strong>Covariate</strong>. Race/ethnicity of
 participant.</td>
 </tr>
 <tr class="odd">
-<td align="left">CPSFAMSIZE_1</td>
+<td align="left"><strong>CPSFAMSIZE_1</strong></td>
 <td align="left">Continuous</td>
 <td align="left"><strong>Covariate</strong>. CPS family size. Families
 are defined as a group of two or more people related legally or
@@ -814,7 +829,7 @@ biologically who are living together. This does not include unmarried
 partners or foster children.</td>
 </tr>
 <tr class="even">
-<td align="left">POVLEV_1</td>
+<td align="left"><strong>POVLEV_1</strong></td>
 <td align="left">Continuous</td>
 <td align="left"><strong>Covariate</strong>. Ratio of total family
 income (excluding capital gains and tax refunds) to the federal poverty
@@ -837,20 +852,30 @@ Weighting</h2>
 <div id="descriptive-summary" class="section level2" number="4.1">
 <h2><span class="header-section-number">4.1</span> Descriptive
 Summary</h2>
-<div id="fknqjwcitw" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#fknqjwcitw table {
+<p>The analytic sample includes 5,666 children, representing about 25.3
+million children in the weighted population. It is balanced by sex (52%
+male unweighted, 51% weighted) and has a mean age of 9.0 years (SD 5.0).
+Insurance type shows the clearest difference between the two columns,
+with private coverage at 53% in the sample vs. 60% in the weighted
+population and public coverage at 44% vs. 38%, while uninsured children
+make up a small share in both (2.8% unweighted, 2.4% weighted). The
+sample also has a lower mean income-to-poverty ratio (337 vs. 375), but
+family size (4.13) and the proportion with a chronic condition in year 1
+(17%) are the same in both.</p>
+<div id="ubdnhowgjq" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#ubdnhowgjq table {
 font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 -webkit-font-smoothing: antialiased;
 -moz-osx-font-smoothing: grayscale;
 }
-#fknqjwcitw thead, #fknqjwcitw tbody, #fknqjwcitw tfoot, #fknqjwcitw tr, #fknqjwcitw td, #fknqjwcitw th {
+#ubdnhowgjq thead, #ubdnhowgjq tbody, #ubdnhowgjq tfoot, #ubdnhowgjq tr, #ubdnhowgjq td, #ubdnhowgjq th {
 border-style: none;
 }
-#fknqjwcitw p {
+#ubdnhowgjq p {
 margin: 0;
 padding: 0;
 }
-#fknqjwcitw .gt_table {
+#ubdnhowgjq .gt_table {
 display: table;
 border-collapse: collapse;
 line-height: normal;
@@ -875,11 +900,11 @@ border-left-style: none;
 border-left-width: 2px;
 border-left-color: #D3D3D3;
 }
-#fknqjwcitw .gt_caption {
+#ubdnhowgjq .gt_caption {
 padding-top: 4px;
 padding-bottom: 4px;
 }
-#fknqjwcitw .gt_title {
+#ubdnhowgjq .gt_title {
 color: #333333;
 font-size: 125%;
 font-weight: initial;
@@ -890,7 +915,7 @@ padding-right: 5px;
 border-bottom-color: #FFFFFF;
 border-bottom-width: 0;
 }
-#fknqjwcitw .gt_subtitle {
+#ubdnhowgjq .gt_subtitle {
 color: #333333;
 font-size: 85%;
 font-weight: initial;
@@ -901,7 +926,7 @@ padding-right: 5px;
 border-top-color: #FFFFFF;
 border-top-width: 0;
 }
-#fknqjwcitw .gt_heading {
+#ubdnhowgjq .gt_heading {
 background-color: #FFFFFF;
 text-align: center;
 border-bottom-color: #FFFFFF;
@@ -912,12 +937,12 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#fknqjwcitw .gt_bottom_border {
+#ubdnhowgjq .gt_bottom_border {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#fknqjwcitw .gt_col_headings {
+#ubdnhowgjq .gt_col_headings {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -931,7 +956,7 @@ border-right-style: none;
 border-right-width: 1px;
 border-right-color: #D3D3D3;
 }
-#fknqjwcitw .gt_col_heading {
+#ubdnhowgjq .gt_col_heading {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -950,7 +975,7 @@ padding-left: 5px;
 padding-right: 5px;
 overflow-x: hidden;
 }
-#fknqjwcitw .gt_column_spanner_outer {
+#ubdnhowgjq .gt_column_spanner_outer {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -961,13 +986,13 @@ padding-bottom: 0;
 padding-left: 4px;
 padding-right: 4px;
 }
-#fknqjwcitw .gt_column_spanner_outer:first-child {
+#ubdnhowgjq .gt_column_spanner_outer:first-child {
 padding-left: 0;
 }
-#fknqjwcitw .gt_column_spanner_outer:last-child {
+#ubdnhowgjq .gt_column_spanner_outer:last-child {
 padding-right: 0;
 }
-#fknqjwcitw .gt_column_spanner {
+#ubdnhowgjq .gt_column_spanner {
 border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
@@ -978,10 +1003,10 @@ overflow-x: hidden;
 display: inline-block;
 width: 100%;
 }
-#fknqjwcitw .gt_spanner_row {
+#ubdnhowgjq .gt_spanner_row {
 border-bottom-style: hidden;
 }
-#fknqjwcitw .gt_group_heading {
+#ubdnhowgjq .gt_group_heading {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -1006,7 +1031,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 text-align: left;
 }
-#fknqjwcitw .gt_empty_group_heading {
+#ubdnhowgjq .gt_empty_group_heading {
 padding: 0.5px;
 color: #333333;
 background-color: #FFFFFF;
@@ -1020,13 +1045,13 @@ border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 vertical-align: middle;
 }
-#fknqjwcitw .gt_from_md > :first-child {
+#ubdnhowgjq .gt_from_md > :first-child {
 margin-top: 0;
 }
-#fknqjwcitw .gt_from_md > :last-child {
+#ubdnhowgjq .gt_from_md > :last-child {
 margin-bottom: 0;
 }
-#fknqjwcitw .gt_row {
+#ubdnhowgjq .gt_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -1044,7 +1069,7 @@ border-right-color: #D3D3D3;
 vertical-align: middle;
 overflow-x: hidden;
 }
-#fknqjwcitw .gt_stub {
+#ubdnhowgjq .gt_stub {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -1056,7 +1081,7 @@ border-right-color: #D3D3D3;
 padding-left: 5px;
 padding-right: 5px;
 }
-#fknqjwcitw .gt_stub_row_group {
+#ubdnhowgjq .gt_stub_row_group {
 color: #333333;
 background-color: #FFFFFF;
 font-size: 100%;
@@ -1069,13 +1094,13 @@ padding-left: 5px;
 padding-right: 5px;
 vertical-align: top;
 }
-#fknqjwcitw .gt_row_group_first td {
+#ubdnhowgjq .gt_row_group_first td {
 border-top-width: 2px;
 }
-#fknqjwcitw .gt_row_group_first th {
+#ubdnhowgjq .gt_row_group_first th {
 border-top-width: 2px;
 }
-#fknqjwcitw .gt_summary_row {
+#ubdnhowgjq .gt_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -1084,14 +1109,14 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#fknqjwcitw .gt_first_summary_row {
+#ubdnhowgjq .gt_first_summary_row {
 border-top-style: solid;
 border-top-color: #D3D3D3;
 }
-#fknqjwcitw .gt_first_summary_row.thick {
+#ubdnhowgjq .gt_first_summary_row.thick {
 border-top-width: 2px;
 }
-#fknqjwcitw .gt_last_summary_row {
+#ubdnhowgjq .gt_last_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -1100,7 +1125,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#fknqjwcitw .gt_grand_summary_row {
+#ubdnhowgjq .gt_grand_summary_row {
 color: #333333;
 background-color: #FFFFFF;
 text-transform: inherit;
@@ -1109,7 +1134,7 @@ padding-bottom: 8px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#fknqjwcitw .gt_first_grand_summary_row {
+#ubdnhowgjq .gt_first_grand_summary_row {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -1118,7 +1143,7 @@ border-top-style: double;
 border-top-width: 6px;
 border-top-color: #D3D3D3;
 }
-#fknqjwcitw .gt_last_grand_summary_row_top {
+#ubdnhowgjq .gt_last_grand_summary_row_top {
 padding-top: 8px;
 padding-bottom: 8px;
 padding-left: 5px;
@@ -1127,10 +1152,10 @@ border-bottom-style: double;
 border-bottom-width: 6px;
 border-bottom-color: #D3D3D3;
 }
-#fknqjwcitw .gt_striped {
+#ubdnhowgjq .gt_striped {
 background-color: rgba(128, 128, 128, 0.05);
 }
-#fknqjwcitw .gt_table_body {
+#ubdnhowgjq .gt_table_body {
 border-top-style: solid;
 border-top-width: 2px;
 border-top-color: #D3D3D3;
@@ -1138,7 +1163,7 @@ border-bottom-style: solid;
 border-bottom-width: 2px;
 border-bottom-color: #D3D3D3;
 }
-#fknqjwcitw .gt_footnotes {
+#ubdnhowgjq .gt_footnotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -1151,7 +1176,7 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#fknqjwcitw .gt_footnote {
+#ubdnhowgjq .gt_footnote {
 margin: 0px;
 font-size: 90%;
 padding-top: 4px;
@@ -1159,7 +1184,7 @@ padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#fknqjwcitw .gt_sourcenotes {
+#ubdnhowgjq .gt_sourcenotes {
 color: #333333;
 background-color: #FFFFFF;
 border-bottom-style: none;
@@ -1172,64 +1197,64 @@ border-right-style: none;
 border-right-width: 2px;
 border-right-color: #D3D3D3;
 }
-#fknqjwcitw .gt_sourcenote {
+#ubdnhowgjq .gt_sourcenote {
 font-size: 90%;
 padding-top: 4px;
 padding-bottom: 4px;
 padding-left: 5px;
 padding-right: 5px;
 }
-#fknqjwcitw .gt_left {
+#ubdnhowgjq .gt_left {
 text-align: left;
 }
-#fknqjwcitw .gt_center {
+#ubdnhowgjq .gt_center {
 text-align: center;
 }
-#fknqjwcitw .gt_right {
+#ubdnhowgjq .gt_right {
 text-align: right;
 font-variant-numeric: tabular-nums;
 }
-#fknqjwcitw .gt_font_normal {
+#ubdnhowgjq .gt_font_normal {
 font-weight: normal;
 }
-#fknqjwcitw .gt_font_bold {
+#ubdnhowgjq .gt_font_bold {
 font-weight: bold;
 }
-#fknqjwcitw .gt_font_italic {
+#ubdnhowgjq .gt_font_italic {
 font-style: italic;
 }
-#fknqjwcitw .gt_super {
+#ubdnhowgjq .gt_super {
 font-size: 65%;
 }
-#fknqjwcitw .gt_footnote_marks {
+#ubdnhowgjq .gt_footnote_marks {
 font-size: 75%;
 vertical-align: 0.4em;
 position: initial;
 }
-#fknqjwcitw .gt_asterisk {
+#ubdnhowgjq .gt_asterisk {
 font-size: 100%;
 vertical-align: 0;
 }
-#fknqjwcitw .gt_indent_1 {
+#ubdnhowgjq .gt_indent_1 {
 text-indent: 5px;
 }
-#fknqjwcitw .gt_indent_2 {
+#ubdnhowgjq .gt_indent_2 {
 text-indent: 10px;
 }
-#fknqjwcitw .gt_indent_3 {
+#ubdnhowgjq .gt_indent_3 {
 text-indent: 15px;
 }
-#fknqjwcitw .gt_indent_4 {
+#ubdnhowgjq .gt_indent_4 {
 text-indent: 20px;
 }
-#fknqjwcitw .gt_indent_5 {
+#ubdnhowgjq .gt_indent_5 {
 text-indent: 25px;
 }
-#fknqjwcitw .katex-display {
+#ubdnhowgjq .katex-display {
 display: inline-flex !important;
 margin-bottom: 0.75em !important;
 }
-#fknqjwcitw div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+#ubdnhowgjq div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
 height: 0px !important;
 }
 </style>
@@ -1318,29 +1343,680 @@ height: 0px !important;
   </tfoot>
 </table>
 </div>
+<p>Observed forgone care was 5.5% among privately insured, 4.2% among
+publicly insured, and 8.9% among uninsured participants. Within private
+insurance, the observed percentage was 8.4% for those with a chronic
+condition and 4.9% for those without, while within public insurance it
+was 4.6% and 4.2%, respectively. The uninsured group had the smallest
+sample, with 6 participants with a chronic condition (1 reporting
+forgone care, 16.7%) and 142 without (13 reporting forgone care,
+9.2%).</p>
+<div class="tabwid"><style>.cl-d8bad469{}.cl-21b8b309{font-family:'Helvetica';font-size:11pt;font-weight:normal;font-style:normal;text-decoration:none;color:rgba(0, 0, 0, 1.00);background-color:transparent;}.cl-b8dca18c{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:5pt;padding-top:5pt;padding-left:5pt;padding-right:5pt;line-height: 1.175;background-color:transparent;}.cl-0094a2ec{margin:0;text-align:right;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:5pt;padding-top:5pt;padding-left:5pt;padding-right:5pt;line-height: 1.175;background-color:transparent;}.cl-91b23a75{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:5pt;padding-top:5pt;padding-left:5pt;padding-right:5pt;line-height: 1.175;background-color:transparent;}.cl-41cd366a{width:0.982in;background-color:transparent;vertical-align: middle;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 1.5pt solid rgba(102, 102, 102, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-edcde646{width:1.466in;background-color:transparent;vertical-align: middle;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 1.5pt solid rgba(102, 102, 102, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-33a73e67{width:0.75in;background-color:transparent;vertical-align: middle;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 1.5pt solid rgba(102, 102, 102, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-5cb9ea59{width:0.803in;background-color:transparent;vertical-align: middle;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 1.5pt solid rgba(102, 102, 102, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-dd63cb6a{width:2.094in;background-color:transparent;vertical-align: middle;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 1.5pt solid rgba(102, 102, 102, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-9a4a24f7{width:0.982in;background-color:transparent;vertical-align: top;border-bottom: 0.75pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-b88b699a{width:1.466in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-011b482e{width:0.75in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-7f6c8d86{width:0.803in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-caea1e8c{width:2.094in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-6acc023f{width:0.982in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-a4d3bfbb{width:0.982in;background-color:transparent;vertical-align: top;border-bottom: 0.75pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-811945ab{width:1.466in;background-color:transparent;vertical-align: middle;border-bottom: 0.75pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-414d34aa{width:0.75in;background-color:transparent;vertical-align: middle;border-bottom: 0.75pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-354e3355{width:0.803in;background-color:transparent;vertical-align: middle;border-bottom: 0.75pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-696a3e58{width:2.094in;background-color:transparent;vertical-align: middle;border-bottom: 0.75pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-f1da3673{width:0.982in;background-color:transparent;vertical-align: top;border-bottom: 0.75pt solid rgba(0, 0, 0, 1.00);border-top: 0.75pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-b64dd05f{width:1.466in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0.75pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-8c4be0c9{width:0.75in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0.75pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-70a7fea0{width:0.803in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0.75pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-536434de{width:2.094in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0.75pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-1de20369{width:0.982in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(255, 255, 255, 0.00);border-top: 0 solid rgba(255, 255, 255, 0.00);border-left: 0 solid rgba(255, 255, 255, 0.00);border-right: 0 solid rgba(255, 255, 255, 0.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-71bc9a06{width:1.466in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(255, 255, 255, 0.00);border-top: 0 solid rgba(255, 255, 255, 0.00);border-left: 0 solid rgba(255, 255, 255, 0.00);border-right: 0 solid rgba(255, 255, 255, 0.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-eec4dc53{width:0.75in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(255, 255, 255, 0.00);border-top: 0 solid rgba(255, 255, 255, 0.00);border-left: 0 solid rgba(255, 255, 255, 0.00);border-right: 0 solid rgba(255, 255, 255, 0.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-c2d5fa17{width:0.803in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(255, 255, 255, 0.00);border-top: 0 solid rgba(255, 255, 255, 0.00);border-left: 0 solid rgba(255, 255, 255, 0.00);border-right: 0 solid rgba(255, 255, 255, 0.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-d02aa6d4{width:2.094in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(255, 255, 255, 0.00);border-top: 0 solid rgba(255, 255, 255, 0.00);border-left: 0 solid rgba(255, 255, 255, 0.00);border-right: 0 solid rgba(255, 255, 255, 0.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}</style><table data-quarto-disable-processing="true" class="cl-d8bad469"><caption style="display:table-caption;margin:0pt;text-align:center;border-bottom: 0.00pt solid transparent;border-top: 0.00pt solid transparent;border-left: 0.00pt solid transparent;border-right: 0.00pt solid transparent;padding-top:3pt;padding-bottom:3pt;padding-left:3pt;padding-right:3pt;line-height: 1;background-color:transparent;"><span>Table 6: Observed forgone care in year 2 by insurance type and chronic condition status</span></caption><thead><tr style="overflow-wrap:break-word;"><th class="cl-41cd366a"><p class="cl-b8dca18c"><span class="cl-21b8b309"></span></p></th><th class="cl-edcde646"><p class="cl-b8dca18c"><span class="cl-21b8b309"></span></p></th><th colspan="3" class="cl-33a73e67"><p class="cl-0094a2ec"><span class="cl-21b8b309">Forgone care, year 2 (n)</span></p></th><th class="cl-33a73e67"><p class="cl-0094a2ec"><span class="cl-21b8b309"></span></p></th><th class="cl-dd63cb6a"><p class="cl-0094a2ec"><span class="cl-21b8b309"></span></p></th></tr><tr style="overflow-wrap:break-word;"><th class="cl-41cd366a"><p class="cl-b8dca18c"><span class="cl-21b8b309">Insurance</span></p></th><th class="cl-edcde646"><p class="cl-b8dca18c"><span class="cl-21b8b309">Chronic condition</span></p></th><th class="cl-33a73e67"><p class="cl-0094a2ec"><span class="cl-21b8b309">No</span></p></th><th class="cl-33a73e67"><p class="cl-0094a2ec"><span class="cl-21b8b309">Yes</span></p></th><th class="cl-5cb9ea59"><p class="cl-0094a2ec"><span class="cl-21b8b309">Missing</span></p></th><th class="cl-33a73e67"><p class="cl-0094a2ec"><span class="cl-21b8b309">Total</span></p></th><th class="cl-dd63cb6a"><p class="cl-0094a2ec"><span class="cl-21b8b309">% forgone care (observed)</span></p></th></tr></thead><tbody><tr style="overflow-wrap:break-word;"><td rowspan="4" class="cl-9a4a24f7"><p class="cl-91b23a75"><span class="cl-21b8b309">Private</span></p></td><td class="cl-b88b699a"><p class="cl-b8dca18c"><span class="cl-21b8b309">No condition</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">2,317</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">119</span></p></td><td class="cl-7f6c8d86"><p class="cl-0094a2ec"><span class="cl-21b8b309">0</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">2,436</span></p></td><td class="cl-caea1e8c"><p class="cl-0094a2ec"><span class="cl-21b8b309">4.9</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-b88b699a"><p class="cl-b8dca18c"><span class="cl-21b8b309">Chronic condition</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">466</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">43</span></p></td><td class="cl-7f6c8d86"><p class="cl-0094a2ec"><span class="cl-21b8b309">1</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">510</span></p></td><td class="cl-caea1e8c"><p class="cl-0094a2ec"><span class="cl-21b8b309">8.4</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-b88b699a"><p class="cl-b8dca18c"><span class="cl-21b8b309">Missing</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">70</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">3</span></p></td><td class="cl-7f6c8d86"><p class="cl-0094a2ec"><span class="cl-21b8b309">0</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">73</span></p></td><td class="cl-caea1e8c"><p class="cl-0094a2ec"><span class="cl-21b8b309">4.1</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-811945ab"><p class="cl-b8dca18c"><span class="cl-21b8b309">Total</span></p></td><td class="cl-414d34aa"><p class="cl-0094a2ec"><span class="cl-21b8b309">2,853</span></p></td><td class="cl-414d34aa"><p class="cl-0094a2ec"><span class="cl-21b8b309">165</span></p></td><td class="cl-354e3355"><p class="cl-0094a2ec"><span class="cl-21b8b309">1</span></p></td><td class="cl-414d34aa"><p class="cl-0094a2ec"><span class="cl-21b8b309">3,019</span></p></td><td class="cl-696a3e58"><p class="cl-0094a2ec"><span class="cl-21b8b309">5.5</span></p></td></tr><tr style="overflow-wrap:break-word;"><td rowspan="4" class="cl-f1da3673"><p class="cl-91b23a75"><span class="cl-21b8b309">Public</span></p></td><td class="cl-b64dd05f"><p class="cl-b8dca18c"><span class="cl-21b8b309">No condition</span></p></td><td class="cl-8c4be0c9"><p class="cl-0094a2ec"><span class="cl-21b8b309">1,897</span></p></td><td class="cl-8c4be0c9"><p class="cl-0094a2ec"><span class="cl-21b8b309">83</span></p></td><td class="cl-70a7fea0"><p class="cl-0094a2ec"><span class="cl-21b8b309">10</span></p></td><td class="cl-8c4be0c9"><p class="cl-0094a2ec"><span class="cl-21b8b309">1,990</span></p></td><td class="cl-536434de"><p class="cl-0094a2ec"><span class="cl-21b8b309">4.2</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-b88b699a"><p class="cl-b8dca18c"><span class="cl-21b8b309">Chronic condition</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">394</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">19</span></p></td><td class="cl-7f6c8d86"><p class="cl-0094a2ec"><span class="cl-21b8b309">4</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">417</span></p></td><td class="cl-caea1e8c"><p class="cl-0094a2ec"><span class="cl-21b8b309">4.6</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-b88b699a"><p class="cl-b8dca18c"><span class="cl-21b8b309">Missing</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">75</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">3</span></p></td><td class="cl-7f6c8d86"><p class="cl-0094a2ec"><span class="cl-21b8b309">4</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">82</span></p></td><td class="cl-caea1e8c"><p class="cl-0094a2ec"><span class="cl-21b8b309">3.7</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-811945ab"><p class="cl-b8dca18c"><span class="cl-21b8b309">Total</span></p></td><td class="cl-414d34aa"><p class="cl-0094a2ec"><span class="cl-21b8b309">2,366</span></p></td><td class="cl-414d34aa"><p class="cl-0094a2ec"><span class="cl-21b8b309">105</span></p></td><td class="cl-354e3355"><p class="cl-0094a2ec"><span class="cl-21b8b309">18</span></p></td><td class="cl-414d34aa"><p class="cl-0094a2ec"><span class="cl-21b8b309">2,489</span></p></td><td class="cl-696a3e58"><p class="cl-0094a2ec"><span class="cl-21b8b309">4.2</span></p></td></tr><tr style="overflow-wrap:break-word;"><td rowspan="4" class="cl-f1da3673"><p class="cl-91b23a75"><span class="cl-21b8b309">Uninsured</span></p></td><td class="cl-b64dd05f"><p class="cl-b8dca18c"><span class="cl-21b8b309">No condition</span></p></td><td class="cl-8c4be0c9"><p class="cl-0094a2ec"><span class="cl-21b8b309">125</span></p></td><td class="cl-8c4be0c9"><p class="cl-0094a2ec"><span class="cl-21b8b309">13</span></p></td><td class="cl-70a7fea0"><p class="cl-0094a2ec"><span class="cl-21b8b309">4</span></p></td><td class="cl-8c4be0c9"><p class="cl-0094a2ec"><span class="cl-21b8b309">142</span></p></td><td class="cl-536434de"><p class="cl-0094a2ec"><span class="cl-21b8b309">9.2</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-b88b699a"><p class="cl-b8dca18c"><span class="cl-21b8b309">Chronic condition</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">5</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">1</span></p></td><td class="cl-7f6c8d86"><p class="cl-0094a2ec"><span class="cl-21b8b309">0</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">6</span></p></td><td class="cl-caea1e8c"><p class="cl-0094a2ec"><span class="cl-21b8b309">16.7</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-b88b699a"><p class="cl-b8dca18c"><span class="cl-21b8b309">Missing</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">10</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">0</span></p></td><td class="cl-7f6c8d86"><p class="cl-0094a2ec"><span class="cl-21b8b309">0</span></p></td><td class="cl-011b482e"><p class="cl-0094a2ec"><span class="cl-21b8b309">10</span></p></td><td class="cl-caea1e8c"><p class="cl-0094a2ec"><span class="cl-21b8b309">0.0</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-811945ab"><p class="cl-b8dca18c"><span class="cl-21b8b309">Total</span></p></td><td class="cl-414d34aa"><p class="cl-0094a2ec"><span class="cl-21b8b309">140</span></p></td><td class="cl-414d34aa"><p class="cl-0094a2ec"><span class="cl-21b8b309">14</span></p></td><td class="cl-354e3355"><p class="cl-0094a2ec"><span class="cl-21b8b309">4</span></p></td><td class="cl-414d34aa"><p class="cl-0094a2ec"><span class="cl-21b8b309">158</span></p></td><td class="cl-696a3e58"><p class="cl-0094a2ec"><span class="cl-21b8b309">8.9</span></p></td></tr></tbody><tfoot><tr style="overflow-wrap:break-word;"><td colspan="7" class="cl-1de20369"><p class="cl-b8dca18c"><span class="cl-21b8b309">Note: Percent forgone care is Yes / Total.</span></p></td></tr></tfoot></table></div>
 </div>
 <div id="models" class="section level2" number="4.2">
 <h2><span class="header-section-number">4.2</span> Models</h2>
 <div id="training-models" class="section level3" number="4.2.1">
 <h3><span class="header-section-number">4.2.1</span> Training
 Models</h3>
+<div id="ccppmpgazz" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>#ccppmpgazz table {
+font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+-webkit-font-smoothing: antialiased;
+-moz-osx-font-smoothing: grayscale;
+}
+#ccppmpgazz thead, #ccppmpgazz tbody, #ccppmpgazz tfoot, #ccppmpgazz tr, #ccppmpgazz td, #ccppmpgazz th {
+border-style: none;
+}
+#ccppmpgazz p {
+margin: 0;
+padding: 0;
+}
+#ccppmpgazz .gt_table {
+display: table;
+border-collapse: collapse;
+line-height: normal;
+margin-left: auto;
+margin-right: auto;
+color: #333333;
+font-size: 16px;
+font-weight: normal;
+font-style: normal;
+background-color: #FFFFFF;
+width: auto;
+border-top-style: solid;
+border-top-width: 2px;
+border-top-color: #A8A8A8;
+border-right-style: none;
+border-right-width: 2px;
+border-right-color: #D3D3D3;
+border-bottom-style: solid;
+border-bottom-width: 2px;
+border-bottom-color: #A8A8A8;
+border-left-style: none;
+border-left-width: 2px;
+border-left-color: #D3D3D3;
+}
+#ccppmpgazz .gt_caption {
+padding-top: 4px;
+padding-bottom: 4px;
+}
+#ccppmpgazz .gt_title {
+color: #333333;
+font-size: 125%;
+font-weight: initial;
+padding-top: 4px;
+padding-bottom: 4px;
+padding-left: 5px;
+padding-right: 5px;
+border-bottom-color: #FFFFFF;
+border-bottom-width: 0;
+}
+#ccppmpgazz .gt_subtitle {
+color: #333333;
+font-size: 85%;
+font-weight: initial;
+padding-top: 3px;
+padding-bottom: 5px;
+padding-left: 5px;
+padding-right: 5px;
+border-top-color: #FFFFFF;
+border-top-width: 0;
+}
+#ccppmpgazz .gt_heading {
+background-color: #FFFFFF;
+text-align: center;
+border-bottom-color: #FFFFFF;
+border-left-style: none;
+border-left-width: 1px;
+border-left-color: #D3D3D3;
+border-right-style: none;
+border-right-width: 1px;
+border-right-color: #D3D3D3;
+}
+#ccppmpgazz .gt_bottom_border {
+border-bottom-style: solid;
+border-bottom-width: 2px;
+border-bottom-color: #D3D3D3;
+}
+#ccppmpgazz .gt_col_headings {
+border-top-style: solid;
+border-top-width: 2px;
+border-top-color: #D3D3D3;
+border-bottom-style: solid;
+border-bottom-width: 2px;
+border-bottom-color: #D3D3D3;
+border-left-style: none;
+border-left-width: 1px;
+border-left-color: #D3D3D3;
+border-right-style: none;
+border-right-width: 1px;
+border-right-color: #D3D3D3;
+}
+#ccppmpgazz .gt_col_heading {
+color: #333333;
+background-color: #FFFFFF;
+font-size: 100%;
+font-weight: normal;
+text-transform: inherit;
+border-left-style: none;
+border-left-width: 1px;
+border-left-color: #D3D3D3;
+border-right-style: none;
+border-right-width: 1px;
+border-right-color: #D3D3D3;
+vertical-align: bottom;
+padding-top: 5px;
+padding-bottom: 6px;
+padding-left: 5px;
+padding-right: 5px;
+overflow-x: hidden;
+}
+#ccppmpgazz .gt_column_spanner_outer {
+color: #333333;
+background-color: #FFFFFF;
+font-size: 100%;
+font-weight: normal;
+text-transform: inherit;
+padding-top: 0;
+padding-bottom: 0;
+padding-left: 4px;
+padding-right: 4px;
+}
+#ccppmpgazz .gt_column_spanner_outer:first-child {
+padding-left: 0;
+}
+#ccppmpgazz .gt_column_spanner_outer:last-child {
+padding-right: 0;
+}
+#ccppmpgazz .gt_column_spanner {
+border-bottom-style: solid;
+border-bottom-width: 2px;
+border-bottom-color: #D3D3D3;
+vertical-align: bottom;
+padding-top: 5px;
+padding-bottom: 5px;
+overflow-x: hidden;
+display: inline-block;
+width: 100%;
+}
+#ccppmpgazz .gt_spanner_row {
+border-bottom-style: hidden;
+}
+#ccppmpgazz .gt_group_heading {
+padding-top: 8px;
+padding-bottom: 8px;
+padding-left: 5px;
+padding-right: 5px;
+color: #333333;
+background-color: #FFFFFF;
+font-size: 100%;
+font-weight: initial;
+text-transform: inherit;
+border-top-style: solid;
+border-top-width: 2px;
+border-top-color: #D3D3D3;
+border-bottom-style: solid;
+border-bottom-width: 2px;
+border-bottom-color: #D3D3D3;
+border-left-style: none;
+border-left-width: 1px;
+border-left-color: #D3D3D3;
+border-right-style: none;
+border-right-width: 1px;
+border-right-color: #D3D3D3;
+vertical-align: middle;
+text-align: left;
+}
+#ccppmpgazz .gt_empty_group_heading {
+padding: 0.5px;
+color: #333333;
+background-color: #FFFFFF;
+font-size: 100%;
+font-weight: initial;
+border-top-style: solid;
+border-top-width: 2px;
+border-top-color: #D3D3D3;
+border-bottom-style: solid;
+border-bottom-width: 2px;
+border-bottom-color: #D3D3D3;
+vertical-align: middle;
+}
+#ccppmpgazz .gt_from_md > :first-child {
+margin-top: 0;
+}
+#ccppmpgazz .gt_from_md > :last-child {
+margin-bottom: 0;
+}
+#ccppmpgazz .gt_row {
+padding-top: 8px;
+padding-bottom: 8px;
+padding-left: 5px;
+padding-right: 5px;
+margin: 10px;
+border-top-style: solid;
+border-top-width: 1px;
+border-top-color: #D3D3D3;
+border-left-style: none;
+border-left-width: 1px;
+border-left-color: #D3D3D3;
+border-right-style: none;
+border-right-width: 1px;
+border-right-color: #D3D3D3;
+vertical-align: middle;
+overflow-x: hidden;
+}
+#ccppmpgazz .gt_stub {
+color: #333333;
+background-color: #FFFFFF;
+font-size: 100%;
+font-weight: initial;
+text-transform: inherit;
+border-right-style: solid;
+border-right-width: 2px;
+border-right-color: #D3D3D3;
+padding-left: 5px;
+padding-right: 5px;
+}
+#ccppmpgazz .gt_stub_row_group {
+color: #333333;
+background-color: #FFFFFF;
+font-size: 100%;
+font-weight: initial;
+text-transform: inherit;
+border-right-style: solid;
+border-right-width: 2px;
+border-right-color: #D3D3D3;
+padding-left: 5px;
+padding-right: 5px;
+vertical-align: top;
+}
+#ccppmpgazz .gt_row_group_first td {
+border-top-width: 2px;
+}
+#ccppmpgazz .gt_row_group_first th {
+border-top-width: 2px;
+}
+#ccppmpgazz .gt_summary_row {
+color: #333333;
+background-color: #FFFFFF;
+text-transform: inherit;
+padding-top: 8px;
+padding-bottom: 8px;
+padding-left: 5px;
+padding-right: 5px;
+}
+#ccppmpgazz .gt_first_summary_row {
+border-top-style: solid;
+border-top-color: #D3D3D3;
+}
+#ccppmpgazz .gt_first_summary_row.thick {
+border-top-width: 2px;
+}
+#ccppmpgazz .gt_last_summary_row {
+padding-top: 8px;
+padding-bottom: 8px;
+padding-left: 5px;
+padding-right: 5px;
+border-bottom-style: solid;
+border-bottom-width: 2px;
+border-bottom-color: #D3D3D3;
+}
+#ccppmpgazz .gt_grand_summary_row {
+color: #333333;
+background-color: #FFFFFF;
+text-transform: inherit;
+padding-top: 8px;
+padding-bottom: 8px;
+padding-left: 5px;
+padding-right: 5px;
+}
+#ccppmpgazz .gt_first_grand_summary_row {
+padding-top: 8px;
+padding-bottom: 8px;
+padding-left: 5px;
+padding-right: 5px;
+border-top-style: double;
+border-top-width: 6px;
+border-top-color: #D3D3D3;
+}
+#ccppmpgazz .gt_last_grand_summary_row_top {
+padding-top: 8px;
+padding-bottom: 8px;
+padding-left: 5px;
+padding-right: 5px;
+border-bottom-style: double;
+border-bottom-width: 6px;
+border-bottom-color: #D3D3D3;
+}
+#ccppmpgazz .gt_striped {
+background-color: rgba(128, 128, 128, 0.05);
+}
+#ccppmpgazz .gt_table_body {
+border-top-style: solid;
+border-top-width: 2px;
+border-top-color: #D3D3D3;
+border-bottom-style: solid;
+border-bottom-width: 2px;
+border-bottom-color: #D3D3D3;
+}
+#ccppmpgazz .gt_footnotes {
+color: #333333;
+background-color: #FFFFFF;
+border-bottom-style: none;
+border-bottom-width: 2px;
+border-bottom-color: #D3D3D3;
+border-left-style: none;
+border-left-width: 2px;
+border-left-color: #D3D3D3;
+border-right-style: none;
+border-right-width: 2px;
+border-right-color: #D3D3D3;
+}
+#ccppmpgazz .gt_footnote {
+margin: 0px;
+font-size: 90%;
+padding-top: 4px;
+padding-bottom: 4px;
+padding-left: 5px;
+padding-right: 5px;
+}
+#ccppmpgazz .gt_sourcenotes {
+color: #333333;
+background-color: #FFFFFF;
+border-bottom-style: none;
+border-bottom-width: 2px;
+border-bottom-color: #D3D3D3;
+border-left-style: none;
+border-left-width: 2px;
+border-left-color: #D3D3D3;
+border-right-style: none;
+border-right-width: 2px;
+border-right-color: #D3D3D3;
+}
+#ccppmpgazz .gt_sourcenote {
+font-size: 90%;
+padding-top: 4px;
+padding-bottom: 4px;
+padding-left: 5px;
+padding-right: 5px;
+}
+#ccppmpgazz .gt_left {
+text-align: left;
+}
+#ccppmpgazz .gt_center {
+text-align: center;
+}
+#ccppmpgazz .gt_right {
+text-align: right;
+font-variant-numeric: tabular-nums;
+}
+#ccppmpgazz .gt_font_normal {
+font-weight: normal;
+}
+#ccppmpgazz .gt_font_bold {
+font-weight: bold;
+}
+#ccppmpgazz .gt_font_italic {
+font-style: italic;
+}
+#ccppmpgazz .gt_super {
+font-size: 65%;
+}
+#ccppmpgazz .gt_footnote_marks {
+font-size: 75%;
+vertical-align: 0.4em;
+position: initial;
+}
+#ccppmpgazz .gt_asterisk {
+font-size: 100%;
+vertical-align: 0;
+}
+#ccppmpgazz .gt_indent_1 {
+text-indent: 5px;
+}
+#ccppmpgazz .gt_indent_2 {
+text-indent: 10px;
+}
+#ccppmpgazz .gt_indent_3 {
+text-indent: 15px;
+}
+#ccppmpgazz .gt_indent_4 {
+text-indent: 20px;
+}
+#ccppmpgazz .gt_indent_5 {
+text-indent: 25px;
+}
+#ccppmpgazz .katex-display {
+display: inline-flex !important;
+margin-bottom: 0.75em !important;
+}
+#ccppmpgazz div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
+height: 0px !important;
+}
+</style>
+<table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+  <thead>
+    <tr class="gt_heading">
+      <td colspan="10" class="gt_heading gt_title gt_font_normal gt_bottom_border" style>Odds of Forgone Care, training data</td>
+    </tr>
+    
+    <tr class="gt_col_headings gt_spanner_row">
+      <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="2" colspan="1" scope="col" id="label"><span class="gt_from_md"><strong>Characteristic</strong></span></th>
+      <th class="gt_center gt_columns_top_border gt_column_spanner_outer" rowspan="1" colspan="3" scope="colgroup" id="level-1;-estimate_1">
+        <div class="gt_column_spanner"><span class="gt_from_md"><strong>Unadjusted</strong></span></div>
+      </th>
+      <th class="gt_center gt_columns_top_border gt_column_spanner_outer" rowspan="1" colspan="3" scope="colgroup" id="level-1;-estimate_2">
+        <div class="gt_column_spanner"><span class="gt_from_md"><strong>Full model, no interaction</strong></span></div>
+      </th>
+      <th class="gt_center gt_columns_top_border gt_column_spanner_outer" rowspan="1" colspan="3" scope="colgroup" id="level-1;-estimate_3">
+        <div class="gt_column_spanner"><span class="gt_from_md"><strong>Full model, with interaction</strong></span></div>
+      </th>
+    </tr>
+    <tr class="gt_col_headings">
+      <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" scope="col" id="estimate_1"><span class="gt_from_md"><strong>OR</strong></span></th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" scope="col" id="conf.low_1"><span class="gt_from_md"><strong>95% CI</strong></span></th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" scope="col" id="p.value_1"><span class="gt_from_md"><strong>p-value</strong></span></th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" scope="col" id="estimate_2"><span class="gt_from_md"><strong>OR</strong></span></th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" scope="col" id="conf.low_2"><span class="gt_from_md"><strong>95% CI</strong></span></th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" scope="col" id="p.value_2"><span class="gt_from_md"><strong>p-value</strong></span></th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" scope="col" id="estimate_3"><span class="gt_from_md"><strong>OR</strong></span></th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" scope="col" id="conf.low_3"><span class="gt_from_md"><strong>95% CI</strong></span></th>
+      <th class="gt_col_heading gt_columns_bottom_border gt_center" rowspan="1" colspan="1" scope="col" id="p.value_3"><span class="gt_from_md"><strong>p-value</strong></span></th>
+    </tr>
+  </thead>
+  <tbody class="gt_table_body">
+    <tr><td headers="label" class="gt_row gt_left">Insurance</td>
+<td headers="estimate_1" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_1" class="gt_row gt_center"><br /></td>
+<td headers="p.value_1" class="gt_row gt_center"><br /></td>
+<td headers="estimate_2" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_2" class="gt_row gt_center"><br /></td>
+<td headers="p.value_2" class="gt_row gt_center"><br /></td>
+<td headers="estimate_3" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_3" class="gt_row gt_center"><br /></td>
+<td headers="p.value_3" class="gt_row gt_center"><br /></td></tr>
+    <tr><td headers="label" class="gt_row gt_left">    Private</td>
+<td headers="estimate_1" class="gt_row gt_center">—</td>
+<td headers="conf.low_1" class="gt_row gt_center">—</td>
+<td headers="p.value_1" class="gt_row gt_center"><br /></td>
+<td headers="estimate_2" class="gt_row gt_center">—</td>
+<td headers="conf.low_2" class="gt_row gt_center">—</td>
+<td headers="p.value_2" class="gt_row gt_center"><br /></td>
+<td headers="estimate_3" class="gt_row gt_center">—</td>
+<td headers="conf.low_3" class="gt_row gt_center">—</td>
+<td headers="p.value_3" class="gt_row gt_center"><br /></td></tr>
+    <tr><td headers="label" class="gt_row gt_left">    Public</td>
+<td headers="estimate_1" class="gt_row gt_center">0.73</td>
+<td headers="conf.low_1" class="gt_row gt_center">0.46, 1.16</td>
+<td headers="p.value_1" class="gt_row gt_center">0.2</td>
+<td headers="estimate_2" class="gt_row gt_center" style="font-weight: bold;">0.52</td>
+<td headers="conf.low_2" class="gt_row gt_center">0.31, 0.88</td>
+<td headers="p.value_2" class="gt_row gt_center" style="font-weight: bold;">0.014</td>
+<td headers="estimate_3" class="gt_row gt_center">0.60</td>
+<td headers="conf.low_3" class="gt_row gt_center">0.35, 1.02</td>
+<td headers="p.value_3" class="gt_row gt_center">0.061</td></tr>
+    <tr><td headers="label" class="gt_row gt_left">    Uninsured</td>
+<td headers="estimate_1" class="gt_row gt_center">2.03</td>
+<td headers="conf.low_1" class="gt_row gt_center">0.90, 4.58</td>
+<td headers="p.value_1" class="gt_row gt_center">0.086</td>
+<td headers="estimate_2" class="gt_row gt_center">2.11</td>
+<td headers="conf.low_2" class="gt_row gt_center">0.92, 4.86</td>
+<td headers="p.value_2" class="gt_row gt_center">0.079</td>
+<td headers="estimate_3" class="gt_row gt_center">1.89</td>
+<td headers="conf.low_3" class="gt_row gt_center">0.88, 4.08</td>
+<td headers="p.value_3" class="gt_row gt_center">0.10</td></tr>
+    <tr><td headers="label" class="gt_row gt_left">Chronic condition</td>
+<td headers="estimate_1" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_1" class="gt_row gt_center"><br /></td>
+<td headers="p.value_1" class="gt_row gt_center"><br /></td>
+<td headers="estimate_2" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_2" class="gt_row gt_center"><br /></td>
+<td headers="p.value_2" class="gt_row gt_center"><br /></td>
+<td headers="estimate_3" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_3" class="gt_row gt_center"><br /></td>
+<td headers="p.value_3" class="gt_row gt_center"><br /></td></tr>
+    <tr><td headers="label" class="gt_row gt_left">    No condition</td>
+<td headers="estimate_1" class="gt_row gt_center">—</td>
+<td headers="conf.low_1" class="gt_row gt_center">—</td>
+<td headers="p.value_1" class="gt_row gt_center"><br /></td>
+<td headers="estimate_2" class="gt_row gt_center">—</td>
+<td headers="conf.low_2" class="gt_row gt_center">—</td>
+<td headers="p.value_2" class="gt_row gt_center"><br /></td>
+<td headers="estimate_3" class="gt_row gt_center">—</td>
+<td headers="conf.low_3" class="gt_row gt_center">—</td>
+<td headers="p.value_3" class="gt_row gt_center"><br /></td></tr>
+    <tr><td headers="label" class="gt_row gt_left">    Chronic condition</td>
+<td headers="estimate_1" class="gt_row gt_center">1.16</td>
+<td headers="conf.low_1" class="gt_row gt_center">0.74, 1.82</td>
+<td headers="p.value_1" class="gt_row gt_center">0.5</td>
+<td headers="estimate_2" class="gt_row gt_center">1.22</td>
+<td headers="conf.low_2" class="gt_row gt_center">0.76, 1.96</td>
+<td headers="p.value_2" class="gt_row gt_center">0.4</td>
+<td headers="estimate_3" class="gt_row gt_center">1.49</td>
+<td headers="conf.low_3" class="gt_row gt_center">0.86, 2.59</td>
+<td headers="p.value_3" class="gt_row gt_center">0.2</td></tr>
+    <tr><td headers="label" class="gt_row gt_left">Age</td>
+<td headers="estimate_1" class="gt_row gt_center">1.02</td>
+<td headers="conf.low_1" class="gt_row gt_center">0.99, 1.06</td>
+<td headers="p.value_1" class="gt_row gt_center">0.2</td>
+<td headers="estimate_2" class="gt_row gt_center">1.02</td>
+<td headers="conf.low_2" class="gt_row gt_center">0.98, 1.06</td>
+<td headers="p.value_2" class="gt_row gt_center">0.4</td>
+<td headers="estimate_3" class="gt_row gt_center">1.02</td>
+<td headers="conf.low_3" class="gt_row gt_center">0.98, 1.06</td>
+<td headers="p.value_3" class="gt_row gt_center">0.4</td></tr>
+    <tr><td headers="label" class="gt_row gt_left">Sex</td>
+<td headers="estimate_1" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_1" class="gt_row gt_center"><br /></td>
+<td headers="p.value_1" class="gt_row gt_center"><br /></td>
+<td headers="estimate_2" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_2" class="gt_row gt_center"><br /></td>
+<td headers="p.value_2" class="gt_row gt_center"><br /></td>
+<td headers="estimate_3" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_3" class="gt_row gt_center"><br /></td>
+<td headers="p.value_3" class="gt_row gt_center"><br /></td></tr>
+    <tr><td headers="label" class="gt_row gt_left">    Male</td>
+<td headers="estimate_1" class="gt_row gt_center">—</td>
+<td headers="conf.low_1" class="gt_row gt_center">—</td>
+<td headers="p.value_1" class="gt_row gt_center"><br /></td>
+<td headers="estimate_2" class="gt_row gt_center">—</td>
+<td headers="conf.low_2" class="gt_row gt_center">—</td>
+<td headers="p.value_2" class="gt_row gt_center"><br /></td>
+<td headers="estimate_3" class="gt_row gt_center">—</td>
+<td headers="conf.low_3" class="gt_row gt_center">—</td>
+<td headers="p.value_3" class="gt_row gt_center"><br /></td></tr>
+    <tr><td headers="label" class="gt_row gt_left">    Female</td>
+<td headers="estimate_1" class="gt_row gt_center">1.09</td>
+<td headers="conf.low_1" class="gt_row gt_center">0.80, 1.49</td>
+<td headers="p.value_1" class="gt_row gt_center">0.6</td>
+<td headers="estimate_2" class="gt_row gt_center">1.10</td>
+<td headers="conf.low_2" class="gt_row gt_center">0.80, 1.51</td>
+<td headers="p.value_2" class="gt_row gt_center">0.5</td>
+<td headers="estimate_3" class="gt_row gt_center">1.09</td>
+<td headers="conf.low_3" class="gt_row gt_center">0.80, 1.49</td>
+<td headers="p.value_3" class="gt_row gt_center">0.6</td></tr>
+    <tr><td headers="label" class="gt_row gt_left">Race/ethnicity</td>
+<td headers="estimate_1" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_1" class="gt_row gt_center"><br /></td>
+<td headers="p.value_1" class="gt_row gt_center"><br /></td>
+<td headers="estimate_2" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_2" class="gt_row gt_center"><br /></td>
+<td headers="p.value_2" class="gt_row gt_center"><br /></td>
+<td headers="estimate_3" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_3" class="gt_row gt_center"><br /></td>
+<td headers="p.value_3" class="gt_row gt_center"><br /></td></tr>
+    <tr><td headers="label" class="gt_row gt_left">    White</td>
+<td headers="estimate_1" class="gt_row gt_center">—</td>
+<td headers="conf.low_1" class="gt_row gt_center">—</td>
+<td headers="p.value_1" class="gt_row gt_center"><br /></td>
+<td headers="estimate_2" class="gt_row gt_center">—</td>
+<td headers="conf.low_2" class="gt_row gt_center">—</td>
+<td headers="p.value_2" class="gt_row gt_center"><br /></td>
+<td headers="estimate_3" class="gt_row gt_center">—</td>
+<td headers="conf.low_3" class="gt_row gt_center">—</td>
+<td headers="p.value_3" class="gt_row gt_center"><br /></td></tr>
+    <tr><td headers="label" class="gt_row gt_left">    Hispanic</td>
+<td headers="estimate_1" class="gt_row gt_center" style="font-weight: bold;">1.53</td>
+<td headers="conf.low_1" class="gt_row gt_center">1.01, 2.31</td>
+<td headers="p.value_1" class="gt_row gt_center" style="font-weight: bold;">0.044</td>
+<td headers="estimate_2" class="gt_row gt_center" style="font-weight: bold;">1.86</td>
+<td headers="conf.low_2" class="gt_row gt_center">1.21, 2.87</td>
+<td headers="p.value_2" class="gt_row gt_center" style="font-weight: bold;">0.005</td>
+<td headers="estimate_3" class="gt_row gt_center" style="font-weight: bold;">1.86</td>
+<td headers="conf.low_3" class="gt_row gt_center">1.19, 2.89</td>
+<td headers="p.value_3" class="gt_row gt_center" style="font-weight: bold;">0.006</td></tr>
+    <tr><td headers="label" class="gt_row gt_left">    Black</td>
+<td headers="estimate_1" class="gt_row gt_center">1.22</td>
+<td headers="conf.low_1" class="gt_row gt_center">0.64, 2.31</td>
+<td headers="p.value_1" class="gt_row gt_center">0.5</td>
+<td headers="estimate_2" class="gt_row gt_center">1.33</td>
+<td headers="conf.low_2" class="gt_row gt_center">0.66, 2.68</td>
+<td headers="p.value_2" class="gt_row gt_center">0.4</td>
+<td headers="estimate_3" class="gt_row gt_center">1.35</td>
+<td headers="conf.low_3" class="gt_row gt_center">0.67, 2.71</td>
+<td headers="p.value_3" class="gt_row gt_center">0.4</td></tr>
+    <tr><td headers="label" class="gt_row gt_left">    Asian</td>
+<td headers="estimate_1" class="gt_row gt_center">1.18</td>
+<td headers="conf.low_1" class="gt_row gt_center">0.41, 3.39</td>
+<td headers="p.value_1" class="gt_row gt_center">0.8</td>
+<td headers="estimate_2" class="gt_row gt_center">1.40</td>
+<td headers="conf.low_2" class="gt_row gt_center">0.50, 3.89</td>
+<td headers="p.value_2" class="gt_row gt_center">0.5</td>
+<td headers="estimate_3" class="gt_row gt_center">1.42</td>
+<td headers="conf.low_3" class="gt_row gt_center">0.51, 3.94</td>
+<td headers="p.value_3" class="gt_row gt_center">0.5</td></tr>
+    <tr><td headers="label" class="gt_row gt_left">    Multiple/Other</td>
+<td headers="estimate_1" class="gt_row gt_center">1.10</td>
+<td headers="conf.low_1" class="gt_row gt_center">0.48, 2.50</td>
+<td headers="p.value_1" class="gt_row gt_center">0.8</td>
+<td headers="estimate_2" class="gt_row gt_center">1.18</td>
+<td headers="conf.low_2" class="gt_row gt_center">0.51, 2.72</td>
+<td headers="p.value_2" class="gt_row gt_center">0.7</td>
+<td headers="estimate_3" class="gt_row gt_center">1.23</td>
+<td headers="conf.low_3" class="gt_row gt_center">0.53, 2.83</td>
+<td headers="p.value_3" class="gt_row gt_center">0.6</td></tr>
+    <tr><td headers="label" class="gt_row gt_left">CPS Family size</td>
+<td headers="estimate_1" class="gt_row gt_center">0.91</td>
+<td headers="conf.low_1" class="gt_row gt_center">0.80, 1.03</td>
+<td headers="p.value_1" class="gt_row gt_center">0.14</td>
+<td headers="estimate_2" class="gt_row gt_center">0.89</td>
+<td headers="conf.low_2" class="gt_row gt_center">0.78, 1.02</td>
+<td headers="p.value_2" class="gt_row gt_center">0.085</td>
+<td headers="estimate_3" class="gt_row gt_center">0.88</td>
+<td headers="conf.low_3" class="gt_row gt_center">0.78, 1.00</td>
+<td headers="p.value_3" class="gt_row gt_center">0.057</td></tr>
+    <tr><td headers="label" class="gt_row gt_left">Income to Poverty Level</td>
+<td headers="estimate_1" class="gt_row gt_center">1.00</td>
+<td headers="conf.low_1" class="gt_row gt_center">1.00, 1.00</td>
+<td headers="p.value_1" class="gt_row gt_center">0.5</td>
+<td headers="estimate_2" class="gt_row gt_center">1.00</td>
+<td headers="conf.low_2" class="gt_row gt_center">1.00, 1.00</td>
+<td headers="p.value_2" class="gt_row gt_center">0.2</td>
+<td headers="estimate_3" class="gt_row gt_center">1.00</td>
+<td headers="conf.low_3" class="gt_row gt_center">1.00, 1.00</td>
+<td headers="p.value_3" class="gt_row gt_center">0.2</td></tr>
+    <tr><td headers="label" class="gt_row gt_left">Chronic condition * Insurance</td>
+<td headers="estimate_1" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_1" class="gt_row gt_center"><br /></td>
+<td headers="p.value_1" class="gt_row gt_center"><br /></td>
+<td headers="estimate_2" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_2" class="gt_row gt_center"><br /></td>
+<td headers="p.value_2" class="gt_row gt_center"><br /></td>
+<td headers="estimate_3" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_3" class="gt_row gt_center"><br /></td>
+<td headers="p.value_3" class="gt_row gt_center"><br /></td></tr>
+    <tr><td headers="label" class="gt_row gt_left">    Chronic condition * Public</td>
+<td headers="estimate_1" class="gt_row gt_center">0.40</td>
+<td headers="conf.low_1" class="gt_row gt_center">0.14, 1.13</td>
+<td headers="p.value_1" class="gt_row gt_center">0.085</td>
+<td headers="estimate_2" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_2" class="gt_row gt_center"><br /></td>
+<td headers="p.value_2" class="gt_row gt_center"><br /></td>
+<td headers="estimate_3" class="gt_row gt_center">0.41</td>
+<td headers="conf.low_3" class="gt_row gt_center">0.14, 1.16</td>
+<td headers="p.value_3" class="gt_row gt_center">0.093</td></tr>
+    <tr><td headers="label" class="gt_row gt_left">    Chronic condition * Uninsured</td>
+<td headers="estimate_1" class="gt_row gt_center">3.33</td>
+<td headers="conf.low_1" class="gt_row gt_center">0.07, 168</td>
+<td headers="p.value_1" class="gt_row gt_center">0.5</td>
+<td headers="estimate_2" class="gt_row gt_center"><br /></td>
+<td headers="conf.low_2" class="gt_row gt_center"><br /></td>
+<td headers="p.value_2" class="gt_row gt_center"><br /></td>
+<td headers="estimate_3" class="gt_row gt_center">5.51</td>
+<td headers="conf.low_3" class="gt_row gt_center">0.10, 289</td>
+<td headers="p.value_3" class="gt_row gt_center">0.4</td></tr>
+  </tbody>
+  <tfoot>
+    <tr class="gt_sourcenotes">
+      <td class="gt_sourcenote" colspan="10"><span class="gt_from_md">Abbreviations: CI = Confidence Interval, OR = Odds Ratio</span></td>
+    </tr>
+    <tr class="gt_sourcenotes">
+      <td class="gt_sourcenote" colspan="10">Survey-weighted quasibinomial models fit to the training data. Unadjusted rows come from separate single-predictor models; the interaction row in that column is adjusted for the two main effects only. In the interaction model, the chronic condition and insurance rows are conditional on the other variable&#39;s reference level. Wald test for interaction: p 0.15.</td>
+    </tr>
+  </tfoot>
+</table>
 </div>
-<div id="testing-models" class="section level3" number="4.2.2">
-<h3><span class="header-section-number">4.2.2</span> Testing Models</h3>
 </div>
-</div>
-<div id="interaction-model" class="section level2" number="4.3">
-<h2><span class="header-section-number">4.3</span> Interaction
-Model</h2>
-<div class="tabwid"><style>.cl-d8bad469{}.cl-7facc2d9{font-family:'Helvetica';font-size:11pt;font-weight:bold;font-style:normal;text-decoration:none;color:rgba(0, 0, 0, 1.00);background-color:transparent;}.cl-21b8b309{font-family:'Helvetica';font-size:11pt;font-weight:normal;font-style:normal;text-decoration:none;color:rgba(0, 0, 0, 1.00);background-color:transparent;}.cl-1982dd52{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:2pt;padding-top:2pt;padding-left:5pt;padding-right:5pt;line-height: 1.192;background-color:transparent;}.cl-44f32110{margin:0;text-align:center;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:2pt;padding-top:2pt;padding-left:5pt;padding-right:5pt;line-height: 1.192;background-color:transparent;}.cl-ec802947{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:5pt;padding-top:5pt;padding-left:5pt;padding-right:5pt;line-height: 1.192;background-color:transparent;}.cl-0084762c{margin:0;text-align:center;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:5pt;padding-top:5pt;padding-left:5pt;padding-right:5pt;line-height: 1.175;background-color:transparent;}.cl-7a92d13e{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:5pt;padding-top:5pt;padding-left:15pt;padding-right:5pt;line-height: 1.175;background-color:transparent;}.cl-4cb380de{margin:0;text-align:center;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:5pt;padding-top:5pt;padding-left:5pt;padding-right:5pt;line-height: 1.192;background-color:transparent;}.cl-b8dca18c{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:5pt;padding-top:5pt;padding-left:5pt;padding-right:5pt;line-height: 1.175;background-color:transparent;}.cl-994c98b7{width:2.612in;background-color:transparent;vertical-align: middle;border-bottom: 1pt solid rgba(0, 0, 0, 1.00);border-top: 1pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-fe3030be{width:1.05in;background-color:transparent;vertical-align: middle;border-bottom: 1pt solid rgba(0, 0, 0, 1.00);border-top: 1pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-3983de17{width:0.583in;background-color:transparent;vertical-align: middle;border-bottom: 1pt solid rgba(0, 0, 0, 1.00);border-top: 1pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-4f50c551{width:0.965in;background-color:transparent;vertical-align: middle;border-bottom: 1pt solid rgba(0, 0, 0, 1.00);border-top: 1pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-31dc3744{width:0.82in;background-color:transparent;vertical-align: middle;border-bottom: 1pt solid rgba(0, 0, 0, 1.00);border-top: 1pt solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-1b052c1d{width:2.612in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-890c536d{width:1.05in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-2eeb66d6{width:0.583in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-31d53f2f{width:0.965in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-9d012c3e{width:0.82in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-0a23e77a{width:2.612in;background-color:transparent;vertical-align: top;border-bottom: 1pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-a6f56d66{width:1.05in;background-color:transparent;vertical-align: top;border-bottom: 1pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-41006b4c{width:0.583in;background-color:transparent;vertical-align: top;border-bottom: 1pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-5bfdfcd3{width:0.965in;background-color:transparent;vertical-align: top;border-bottom: 1pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-cb2ff3de{width:0.82in;background-color:transparent;vertical-align: top;border-bottom: 1pt solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-6a57b4a5{width:2.612in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(255, 255, 255, 0.00);border-top: 0 solid rgba(255, 255, 255, 0.00);border-left: 0 solid rgba(255, 255, 255, 0.00);border-right: 0 solid rgba(255, 255, 255, 0.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-ae5c5912{width:1.05in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(255, 255, 255, 0.00);border-top: 0 solid rgba(255, 255, 255, 0.00);border-left: 0 solid rgba(255, 255, 255, 0.00);border-right: 0 solid rgba(255, 255, 255, 0.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-acd137f7{width:0.583in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(255, 255, 255, 0.00);border-top: 0 solid rgba(255, 255, 255, 0.00);border-left: 0 solid rgba(255, 255, 255, 0.00);border-right: 0 solid rgba(255, 255, 255, 0.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-b0d4f306{width:0.965in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(255, 255, 255, 0.00);border-top: 0 solid rgba(255, 255, 255, 0.00);border-left: 0 solid rgba(255, 255, 255, 0.00);border-right: 0 solid rgba(255, 255, 255, 0.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-6db62169{width:0.82in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(255, 255, 255, 0.00);border-top: 0 solid rgba(255, 255, 255, 0.00);border-left: 0 solid rgba(255, 255, 255, 0.00);border-right: 0 solid rgba(255, 255, 255, 0.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}</style><table data-quarto-disable-processing="true" class="cl-d8bad469"><thead><tr style="overflow-wrap:break-word;"><th class="cl-994c98b7"><p class="cl-1982dd52"><span class="cl-7facc2d9">Characteristic</span></p></th><th class="cl-fe3030be"><p class="cl-44f32110"><span class="cl-7facc2d9">N</span></p></th><th class="cl-3983de17"><p class="cl-44f32110"><span class="cl-7facc2d9">OR</span></p></th><th class="cl-3983de17"><p class="cl-44f32110"><span class="cl-7facc2d9">SE</span></p></th><th class="cl-4f50c551"><p class="cl-44f32110"><span class="cl-7facc2d9">95% CI</span></p></th><th class="cl-31dc3744"><p class="cl-44f32110"><span class="cl-7facc2d9">p-value</span></p></th></tr></thead><tbody><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-ec802947"><span class="cl-7facc2d9">Chronic condition</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309">0.2</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-7a92d13e"><span class="cl-21b8b309">No condition</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">20,410,555</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">—</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309">—</span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-7a92d13e"><span class="cl-21b8b309">Chronic condition</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">4,046,151</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">1.35</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">0.29</span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309">0.89, 2.07</span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-ec802947"><span class="cl-7facc2d9">Insurance type</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309">0.088</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-7a92d13e"><span class="cl-21b8b309">Private</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">14,717,788</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">—</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309">—</span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-7a92d13e"><span class="cl-21b8b309">Public</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">9,186,642</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">0.61</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">0.14</span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309">0.39, 0.96</span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-7a92d13e"><span class="cl-21b8b309">Uninsured</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">552,276</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">1.01</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">0.41</span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309">0.45, 2.27</span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-ec802947"><span class="cl-7facc2d9">Age</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">24,456,707</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">1.04</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">0.02</span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309">1.01, 1.08</span></p></td><td class="cl-9d012c3e"><p class="cl-4cb380de"><span class="cl-7facc2d9">0.003</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-ec802947"><span class="cl-7facc2d9">Sex</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309">0.9</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-7a92d13e"><span class="cl-21b8b309">Male</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">12,449,163</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">—</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309">—</span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-7a92d13e"><span class="cl-21b8b309">Female</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">12,007,543</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">1.02</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">0.13</span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309">0.79, 1.31</span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-ec802947"><span class="cl-7facc2d9">Race/ethnicity</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309">0.060</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-7a92d13e"><span class="cl-21b8b309">White</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">11,392,808</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">—</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309">—</span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-7a92d13e"><span class="cl-21b8b309">Hispanic</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">6,461,944</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">1.77</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">0.35</span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309">1.20, 2.61</span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-7a92d13e"><span class="cl-21b8b309">Black</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">3,500,409</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">1.15</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">0.35</span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309">0.63, 2.10</span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-7a92d13e"><span class="cl-21b8b309">Asian</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">1,309,029</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">1.21</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">0.55</span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309">0.49, 2.96</span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-7a92d13e"><span class="cl-21b8b309">Multiple/Other</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">1,792,515</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">1.31</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">0.49</span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309">0.63, 2.74</span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-ec802947"><span class="cl-7facc2d9">CPS Family size</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">24,456,707</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">0.84</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">0.05</span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309">0.74, 0.94</span></p></td><td class="cl-9d012c3e"><p class="cl-4cb380de"><span class="cl-7facc2d9">0.004</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-ec802947"><span class="cl-7facc2d9">Income to Poverty level</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">24,456,707</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">1.00</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">0.00</span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309">1.00, 1.00</span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309">0.2</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-ec802947"><span class="cl-7facc2d9">Chronic condition * Insurance type</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">24,456,707</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309">0.3</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-1b052c1d"><p class="cl-7a92d13e"><span class="cl-21b8b309">Chronic condition * Public</span></p></td><td class="cl-890c536d"><p class="cl-0084762c"><span class="cl-21b8b309">1,569,646</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">0.70</span></p></td><td class="cl-2eeb66d6"><p class="cl-0084762c"><span class="cl-21b8b309">0.29</span></p></td><td class="cl-31d53f2f"><p class="cl-0084762c"><span class="cl-21b8b309">0.31, 1.59</span></p></td><td class="cl-9d012c3e"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-0a23e77a"><p class="cl-7a92d13e"><span class="cl-21b8b309">Chronic condition * Uninsured</span></p></td><td class="cl-a6f56d66"><p class="cl-0084762c"><span class="cl-21b8b309">18,321</span></p></td><td class="cl-41006b4c"><p class="cl-0084762c"><span class="cl-21b8b309">11.6</span></p></td><td class="cl-41006b4c"><p class="cl-0084762c"><span class="cl-21b8b309">23</span></p></td><td class="cl-5bfdfcd3"><p class="cl-0084762c"><span class="cl-21b8b309">0.23, 600</span></p></td><td class="cl-cb2ff3de"><p class="cl-0084762c"><span class="cl-21b8b309"></span></p></td></tr></tbody><tfoot><tr style="overflow-wrap:break-word;"><td colspan="6" class="cl-6a57b4a5"><p class="cl-b8dca18c"><span class="cl-21b8b309">Abbreviations: CI = Confidence Interval, OR = Odds Ratio</span></p></td></tr></tfoot></table></div>
-</div>
-<div id="main-effects-model" class="section level2" number="4.4">
-<h2><span class="header-section-number">4.4</span> Main Effects
-Model</h2>
-<p>Since the interaction between having a chronic condition and type of
-insurance is not significant given this analytic context, the
-interaction was dropped from the model to allow interpretation of main
-effects of chronic condition and insurance type on forgone care.</p>
 </div>
 </div>
 <div id="limitations-and-interpretation" class="section level1" number="5">
@@ -1348,8 +2024,8 @@ effects of chronic condition and insurance type on forgone care.</p>
 Interpretation</h1>
 <p>Small cell counts from the interaction prohibit from valid estimation
 of its effects on forgone care.</p>
-<div class="tabwid"><style>.cl-d8bad469{}.cl-21b8b309{font-family:'Helvetica';font-size:11pt;font-weight:normal;font-style:normal;text-decoration:none;color:rgba(0, 0, 0, 1.00);background-color:transparent;}.cl-b8dca18c{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:5pt;padding-top:5pt;padding-left:5pt;padding-right:5pt;line-height: 1.175;background-color:transparent;}.cl-0094a2ec{margin:0;text-align:right;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:5pt;padding-top:5pt;padding-left:5pt;padding-right:5pt;line-height: 1.175;background-color:transparent;}.cl-91b23a75{margin:0;text-align:left;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);padding-bottom:5pt;padding-top:5pt;padding-left:5pt;padding-right:5pt;line-height: 1.175;background-color:transparent;}.cl-41cd366a{width:0.982in;background-color:transparent;vertical-align: middle;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 1.5pt solid rgba(102, 102, 102, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-edcde646{width:1.466in;background-color:transparent;vertical-align: middle;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 1.5pt solid rgba(102, 102, 102, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-31b04128{width:0.668in;background-color:transparent;vertical-align: middle;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 1.5pt solid rgba(102, 102, 102, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-da2e2b42{width:0.548in;background-color:transparent;vertical-align: middle;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 1.5pt solid rgba(102, 102, 102, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-5cb9ea59{width:0.803in;background-color:transparent;vertical-align: middle;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 1.5pt solid rgba(102, 102, 102, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-dd63cb6a{width:2.094in;background-color:transparent;vertical-align: middle;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 1.5pt solid rgba(102, 102, 102, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-6acc023f{width:0.982in;background-color:transparent;vertical-align: top;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-b88b699a{width:1.466in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-7e30f372{width:0.668in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-5bf268e7{width:0.548in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-7f6c8d86{width:0.803in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-caea1e8c{width:2.094in;background-color:transparent;vertical-align: middle;border-bottom: 0 solid rgba(0, 0, 0, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-98227b08{width:0.982in;background-color:transparent;vertical-align: top;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-0bcdd852{width:0.982in;background-color:transparent;vertical-align: top;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-ee6a2742{width:1.466in;background-color:transparent;vertical-align: middle;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-61f3ed67{width:0.668in;background-color:transparent;vertical-align: middle;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-8aa56dd0{width:0.548in;background-color:transparent;vertical-align: middle;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-f351b763{width:0.803in;background-color:transparent;vertical-align: middle;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}.cl-4ec52221{width:2.094in;background-color:transparent;vertical-align: middle;border-bottom: 1.5pt solid rgba(102, 102, 102, 1.00);border-top: 0 solid rgba(0, 0, 0, 1.00);border-left: 0 solid rgba(0, 0, 0, 1.00);border-right: 0 solid rgba(0, 0, 0, 1.00);margin-bottom:0;margin-top:0;margin-left:0;margin-right:0;}</style><table data-quarto-disable-processing="true" class="cl-d8bad469"><thead><tr style="overflow-wrap:break-word;"><th class="cl-41cd366a"><p class="cl-b8dca18c"><span class="cl-21b8b309"></span></p></th><th class="cl-edcde646"><p class="cl-b8dca18c"><span class="cl-21b8b309"></span></p></th><th colspan="3" class="cl-31b04128"><p class="cl-0094a2ec"><span class="cl-21b8b309">Forgone care, year 2 (n)</span></p></th><th class="cl-31b04128"><p class="cl-0094a2ec"><span class="cl-21b8b309"></span></p></th><th class="cl-dd63cb6a"><p class="cl-0094a2ec"><span class="cl-21b8b309"></span></p></th></tr><tr style="overflow-wrap:break-word;"><th class="cl-41cd366a"><p class="cl-b8dca18c"><span class="cl-21b8b309">Insurance</span></p></th><th class="cl-edcde646"><p class="cl-b8dca18c"><span class="cl-21b8b309">Chronic condition</span></p></th><th class="cl-31b04128"><p class="cl-0094a2ec"><span class="cl-21b8b309">No</span></p></th><th class="cl-da2e2b42"><p class="cl-0094a2ec"><span class="cl-21b8b309">Yes</span></p></th><th class="cl-5cb9ea59"><p class="cl-0094a2ec"><span class="cl-21b8b309">Missing</span></p></th><th class="cl-31b04128"><p class="cl-0094a2ec"><span class="cl-21b8b309">Total</span></p></th><th class="cl-dd63cb6a"><p class="cl-0094a2ec"><span class="cl-21b8b309">% forgone care (observed)</span></p></th></tr></thead><tbody><tr style="overflow-wrap:break-word;"><td rowspan="3" class="cl-6acc023f"><p class="cl-91b23a75"><span class="cl-21b8b309">Private</span></p></td><td class="cl-b88b699a"><p class="cl-b8dca18c"><span class="cl-21b8b309">No condition</span></p></td><td class="cl-7e30f372"><p class="cl-0094a2ec"><span class="cl-21b8b309">2,317</span></p></td><td class="cl-5bf268e7"><p class="cl-0094a2ec"><span class="cl-21b8b309">119</span></p></td><td class="cl-7f6c8d86"><p class="cl-0094a2ec"><span class="cl-21b8b309">0</span></p></td><td class="cl-7e30f372"><p class="cl-0094a2ec"><span class="cl-21b8b309">2,436</span></p></td><td class="cl-caea1e8c"><p class="cl-0094a2ec"><span class="cl-21b8b309">4.9</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-b88b699a"><p class="cl-b8dca18c"><span class="cl-21b8b309">Chronic condition</span></p></td><td class="cl-7e30f372"><p class="cl-0094a2ec"><span class="cl-21b8b309">466</span></p></td><td class="cl-5bf268e7"><p class="cl-0094a2ec"><span class="cl-21b8b309">43</span></p></td><td class="cl-7f6c8d86"><p class="cl-0094a2ec"><span class="cl-21b8b309">1</span></p></td><td class="cl-7e30f372"><p class="cl-0094a2ec"><span class="cl-21b8b309">510</span></p></td><td class="cl-caea1e8c"><p class="cl-0094a2ec"><span class="cl-21b8b309">8.4</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-b88b699a"><p class="cl-b8dca18c"><span class="cl-21b8b309">Missing</span></p></td><td class="cl-7e30f372"><p class="cl-0094a2ec"><span class="cl-21b8b309">70</span></p></td><td class="cl-5bf268e7"><p class="cl-0094a2ec"><span class="cl-21b8b309">3</span></p></td><td class="cl-7f6c8d86"><p class="cl-0094a2ec"><span class="cl-21b8b309">0</span></p></td><td class="cl-7e30f372"><p class="cl-0094a2ec"><span class="cl-21b8b309">73</span></p></td><td class="cl-caea1e8c"><p class="cl-0094a2ec"><span class="cl-21b8b309">4.1</span></p></td></tr><tr style="overflow-wrap:break-word;"><td rowspan="3" class="cl-6acc023f"><p class="cl-91b23a75"><span class="cl-21b8b309">Public</span></p></td><td class="cl-b88b699a"><p class="cl-b8dca18c"><span class="cl-21b8b309">No condition</span></p></td><td class="cl-7e30f372"><p class="cl-0094a2ec"><span class="cl-21b8b309">1,897</span></p></td><td class="cl-5bf268e7"><p class="cl-0094a2ec"><span class="cl-21b8b309">83</span></p></td><td class="cl-7f6c8d86"><p class="cl-0094a2ec"><span class="cl-21b8b309">10</span></p></td><td class="cl-7e30f372"><p class="cl-0094a2ec"><span class="cl-21b8b309">1,990</span></p></td><td class="cl-caea1e8c"><p class="cl-0094a2ec"><span class="cl-21b8b309">4.2</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-b88b699a"><p class="cl-b8dca18c"><span class="cl-21b8b309">Chronic condition</span></p></td><td class="cl-7e30f372"><p class="cl-0094a2ec"><span class="cl-21b8b309">394</span></p></td><td class="cl-5bf268e7"><p class="cl-0094a2ec"><span class="cl-21b8b309">19</span></p></td><td class="cl-7f6c8d86"><p class="cl-0094a2ec"><span class="cl-21b8b309">4</span></p></td><td class="cl-7e30f372"><p class="cl-0094a2ec"><span class="cl-21b8b309">417</span></p></td><td class="cl-caea1e8c"><p class="cl-0094a2ec"><span class="cl-21b8b309">4.6</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-b88b699a"><p class="cl-b8dca18c"><span class="cl-21b8b309">Missing</span></p></td><td class="cl-7e30f372"><p class="cl-0094a2ec"><span class="cl-21b8b309">75</span></p></td><td class="cl-5bf268e7"><p class="cl-0094a2ec"><span class="cl-21b8b309">3</span></p></td><td class="cl-7f6c8d86"><p class="cl-0094a2ec"><span class="cl-21b8b309">4</span></p></td><td class="cl-7e30f372"><p class="cl-0094a2ec"><span class="cl-21b8b309">82</span></p></td><td class="cl-caea1e8c"><p class="cl-0094a2ec"><span class="cl-21b8b309">3.8</span></p></td></tr><tr style="overflow-wrap:break-word;"><td rowspan="3" class="cl-98227b08"><p class="cl-91b23a75"><span class="cl-21b8b309">Uninsured</span></p></td><td class="cl-b88b699a"><p class="cl-b8dca18c"><span class="cl-21b8b309">No condition</span></p></td><td class="cl-7e30f372"><p class="cl-0094a2ec"><span class="cl-21b8b309">125</span></p></td><td class="cl-5bf268e7"><p class="cl-0094a2ec"><span class="cl-21b8b309">13</span></p></td><td class="cl-7f6c8d86"><p class="cl-0094a2ec"><span class="cl-21b8b309">4</span></p></td><td class="cl-7e30f372"><p class="cl-0094a2ec"><span class="cl-21b8b309">142</span></p></td><td class="cl-caea1e8c"><p class="cl-0094a2ec"><span class="cl-21b8b309">9.4</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-b88b699a"><p class="cl-b8dca18c"><span class="cl-21b8b309">Chronic condition</span></p></td><td class="cl-7e30f372"><p class="cl-0094a2ec"><span class="cl-21b8b309">5</span></p></td><td class="cl-5bf268e7"><p class="cl-0094a2ec"><span class="cl-21b8b309">1</span></p></td><td class="cl-7f6c8d86"><p class="cl-0094a2ec"><span class="cl-21b8b309">0</span></p></td><td class="cl-7e30f372"><p class="cl-0094a2ec"><span class="cl-21b8b309">6</span></p></td><td class="cl-caea1e8c"><p class="cl-0094a2ec"><span class="cl-21b8b309">16.7</span></p></td></tr><tr style="overflow-wrap:break-word;"><td class="cl-ee6a2742"><p class="cl-b8dca18c"><span class="cl-21b8b309">Missing</span></p></td><td class="cl-61f3ed67"><p class="cl-0094a2ec"><span class="cl-21b8b309">10</span></p></td><td class="cl-8aa56dd0"><p class="cl-0094a2ec"><span class="cl-21b8b309">0</span></p></td><td class="cl-f351b763"><p class="cl-0094a2ec"><span class="cl-21b8b309">0</span></p></td><td class="cl-61f3ed67"><p class="cl-0094a2ec"><span class="cl-21b8b309">10</span></p></td><td class="cl-4ec52221"><p class="cl-0094a2ec"><span class="cl-21b8b309">0.0</span></p></td></tr></tbody></table></div>
-<p>```</p>
+<p><strong>RARE OUTCOME</strong>: low prevalence, hard to detect effect
+dur to rare outcome</p>
 <div id="what-the-results-support" class="section level2" number="5.1">
 <h2><span class="header-section-number">5.1</span> What the Results
 Support</h2>
